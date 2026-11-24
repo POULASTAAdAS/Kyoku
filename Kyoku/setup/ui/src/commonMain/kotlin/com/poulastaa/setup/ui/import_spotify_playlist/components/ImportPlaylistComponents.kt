@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,8 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -52,12 +55,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.poulastaa.common.ui.components.AppOutlinedTextField
 import com.poulastaa.common.ui.components.ColumnSpacer
 import com.poulastaa.common.ui.components.ElevatedDefaultButton
 import com.poulastaa.common.ui.components.ElevatedOutlinedButton
+import com.poulastaa.common.ui.components.LocalSnackbarBottomPadding
 import com.poulastaa.common.ui.components.NetworkImage
 import com.poulastaa.common.ui.components.RowSpacer
 import com.poulastaa.common.ui.components.SmallClearButton
@@ -545,34 +550,55 @@ internal fun LazyListScope.importPlaylistItems(
     }
 }
 
+/**
+ * [bottomOffset] is the space between the button's bottom and the navigation bar,
+ * used to lift the snackbar [SNACKBAR_BUTTON_GAP] above the button.
+ */
 @Composable
 internal fun ImportPlaylistContinueButton(
     state: ImportPlaylistUiState,
+    bottomOffset: Dp,
     onClick: () -> Unit,
 ) {
-    ElevatedOutlinedButton(
-        shape = MaterialTheme.shapes.large,
-        content = {
-            Box(
-                Modifier.fillMaxWidth()
-                    .minimumInteractiveComponentSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                AnimatedContent(
-                    targetState = state.playlists.isNotEmpty(),
-                ) { status ->
-                    when (status) {
-                        false -> Text(text = StringSkipForNow)
-                        true -> Text(text = StringContinue)
+    val density = LocalDensity.current
+    val snackbarBottomPadding = LocalSnackbarBottomPadding.current
+    // the snackbar host already adds marginVertical
+    val snackbarExtraPadding = bottomOffset - MaterialTheme.dimens.layout.marginVertical + SNACKBAR_BUTTON_GAP
+
+    DisposableEffect(snackbarBottomPadding) {
+        onDispose { snackbarBottomPadding.value = 0.dp }
+    }
+
+    Box(
+        Modifier.onSizeChanged {
+            snackbarBottomPadding.value = with(density) { it.height.toDp() } + snackbarExtraPadding
+        }
+    ) {
+        ElevatedOutlinedButton(
+            shape = MaterialTheme.shapes.large,
+            content = {
+                Box(
+                    Modifier.fillMaxWidth()
+                        .minimumInteractiveComponentSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AnimatedContent(
+                        targetState = state.playlists.isNotEmpty(),
+                    ) { status ->
+                        when (status) {
+                            false -> Text(text = StringSkipForNow)
+                            true -> Text(text = StringContinue)
+                        }
                     }
                 }
-            }
-        },
-        onClick = onClick
-    )
+            },
+            onClick = onClick
+        )
+    }
 }
 
 private const val LOADING_PLAYLIST_COUNT = 4
+private val SNACKBAR_BUTTON_GAP = 8.dp
 private const val IMPORTING_PLAYLIST_KEY = "importing_playlist"
 
 @Composable

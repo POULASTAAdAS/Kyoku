@@ -51,7 +51,12 @@ internal fun CompatHorizontalImportSpotifyPlaylistScreen(
 
             Spacer(Modifier.weight(1f))
 
-            ImportPlaylistContinueButton(state, onContinueClick)
+            // Row's contentPadding sits between the button and the nav bar
+            ImportPlaylistContinueButton(
+                state = state,
+                bottomOffset = MaterialTheme.dimens.layout.contentPadding,
+                onClick = onContinueClick,
+            )
         }
 
         Column(

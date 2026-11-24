@@ -81,7 +81,12 @@ internal fun CompatVerticalImportSpotifyPlaylistScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                ImportPlaylistContinueButton(state, onContinueClick)
+                // button sits 2x spacing.medium (Spacer padding below) above the nav bar
+                ImportPlaylistContinueButton(
+                    state = state,
+                    bottomOffset = MaterialTheme.dimens.spacing.medium * 2,
+                    onClick = onContinueClick,
+                )
 
                 Spacer(
                     Modifier.navigationBarsPadding()

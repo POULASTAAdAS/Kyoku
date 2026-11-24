@@ -14,6 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -31,6 +33,7 @@ import com.poulastaa.auth.ui.sign_in.SignInScreen
 import com.poulastaa.auth.ui.sign_up.SingUpScreen
 import com.poulastaa.common.ui.LocalNavController
 import com.poulastaa.common.ui.components.CommonSnackbarHost
+import com.poulastaa.common.ui.components.LocalSnackbarBottomPadding
 import com.poulastaa.common.viewmodels.Screens
 import com.poulastaa.common.viewmodels.root.RootUiAction
 import com.poulastaa.common.viewmodels.root.RootUiState
@@ -46,6 +49,7 @@ fun RootNavigation(
     onAction: (RootUiAction) -> Unit,
 ) {
     val navController = rememberNavController()
+    val snackbarBottomPadding = remember { mutableStateOf(0.dp) }
 
     if (state.isLoading) {
         LoadingScreen()
@@ -58,7 +62,10 @@ fun RootNavigation(
         }
     }
 
-    CompositionLocalProvider(LocalNavController.provides(navController)) {
+    CompositionLocalProvider(
+        LocalNavController.provides(navController),
+        LocalSnackbarBottomPadding.provides(snackbarBottomPadding),
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -198,7 +205,10 @@ fun RootNavigation(
                 }
             }
 
-            CommonSnackbarHost(modifier = Modifier.align(Alignment.BottomCenter))
+            CommonSnackbarHost(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                bottomPadding = snackbarBottomPadding.value,
+            )
         }
     }
 }
