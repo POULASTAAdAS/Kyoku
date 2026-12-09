@@ -1,4 +1,6 @@
-CREATE DATABASE IF NOT EXISTS CONTENT;
+CREATE DATABASE IF NOT EXISTS CONTENT
+    CHARACTER SET utf8mb4 -- MySQL's true UTF-8, It supports every Unicode character, including emojis, Bengali, Hindi, and other non-Latin scripts.
+    COLLATE utf8mb4_0900_ai_ci; -- would also match 'Café', 'CAFE', 'café'
 
 USE CONTENT;
 
@@ -15,7 +17,8 @@ CREATE TABLE
     IF NOT EXISTS Album (
         id BIGINT PRIMARY KEY AUTO_INCREMENT,
         `name` VARCHAR(100) UNIQUE NOT NULL,
-        popularity BIGINT UNSIGNED NOT NULL DEFAULT 0
+        popularity BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        INDEX idx_album_popularity (popularity)
     );
 
 CREATE TABLE
@@ -23,7 +26,8 @@ CREATE TABLE
         id BIGINT PRIMARY KEY AUTO_INCREMENT,
         `name` VARCHAR(100) UNIQUE NOT NULL,
         cover_image VARCHAR(200) DEFAULT NULL,
-        followers BIGINT UNSIGNED NOT NULL DEFAULT 0
+        followers BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        INDEX idx_artist_followers (followers)
     );
 
 CREATE TABLE
@@ -31,7 +35,8 @@ CREATE TABLE
         id INT PRIMARY KEY AUTO_INCREMENT,
         `name` VARCHAR(60) UNIQUE NOT NULL,
         cover_image VARCHAR(200) DEFAULT NULL,
-        popularity BIGINT UNSIGNED NOT NULL DEFAULT 0
+        popularity BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        INDEX idx_genre_popularity (popularity)
     );
 
 CREATE TABLE
@@ -39,7 +44,8 @@ CREATE TABLE
         id BIGINT PRIMARY KEY AUTO_INCREMENT,
         title VARCHAR(150) NOT NULL,
         poster VARCHAR(300) DEFAULT NULL,
-        master_playlist VARCHAR(300) NOT NULL
+        master_playlist VARCHAR(300) NOT NULL,
+        INDEX idx_song_title (title)
     );
 
 CREATE TABLE
@@ -48,7 +54,8 @@ CREATE TABLE
         release_year INT NOT NULL,
         composer VARCHAR(200) DEFAULT NULL,
         popularity BIGINT UNSIGNED NOT NULL DEFAULT 0,
-        CONSTRAINT fk_songinfo_song FOREIGN KEY (song_id) REFERENCES SONG (id) ON DELETE CASCADE
+        INDEX idx_song_info_popularity (popularity),
+        CONSTRAINT fk_songinfo_song FOREIGN KEY (song_id) REFERENCES Song (id) ON DELETE CASCADE
     );
 
 CREATE TABLE

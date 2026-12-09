@@ -1,5 +1,5 @@
 USE CONTENT;
-INSERT IGNORE INTO GENRE (id,`name`,cover_image) VALUES
+INSERT IGNORE INTO Genre (id,`name`,cover_image) VALUES
 (1, "Acoustic", "https://kyoku-image-cdn.poulastaa.dev/genre/Acoustic/Acoustic_1.webp"),
 (2, "Actor", "https://kyoku-image-cdn.poulastaa.dev/genre/Actor/Actor_1.webp"),
 (3, "Actress", "https://kyoku-image-cdn.poulastaa.dev/genre/Actress/Actress_1.webp"),

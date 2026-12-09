@@ -1,6 +1,6 @@
 USE CONTENT;
 
-INSERT IGNORE INTO ARTIST (id, `name`, cover_image)
+INSERT IGNORE INTO Artist (id, `name`, cover_image)
 VALUES
     (
         1,

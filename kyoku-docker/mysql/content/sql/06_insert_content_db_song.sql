@@ -1,6 +1,6 @@
 USE CONTENT;
 
-INSERT IGNORE INTO SONG (id,title,poster,master_playlist) VALUES
+INSERT IGNORE INTO Song (id,title,poster,master_playlist) VALUES
   (1 , "0 to 100" , "https://kyoku-image-cdn.poulastaa.dev/poster/0_to_100.webp" , "master/0_to_100/0_to_100_master.m3u8"),
   (2 , "0 To 100 No Name" , "https://kyoku-image-cdn.poulastaa.dev/poster/0_To_100_No_Name.webp" , "master/0_To_100_No_Name/0_To_100_No_Name_master.m3u8"),
   (3 , "10+2 Gurlez Akhtar" , "https://kyoku-image-cdn.poulastaa.dev/poster/10%2B2_Gurlez_Akhtar.webp" , "master/10+2_Gurlez_Akhtar/10+2_Gurlez_Akhtar_master.m3u8"),
