@@ -3,3 +3,5 @@ build/
 .idea/
 *.iml
 out/
+**/src/main/resources/application.yml
+**/src/main/resources/application-*.yml
