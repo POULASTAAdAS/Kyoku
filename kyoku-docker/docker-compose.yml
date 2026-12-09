@@ -25,56 +25,6 @@ services:
       --binlog-expire-logs-seconds=604800
 
 
-  playlist-primary:
-    image: mysql:8.4.0
-    container_name: playlist-primary
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PLAYLIST_PASSWORD}
-      MYSQL_REPLICATION_USER: ${MYSQL_PLAYLIST_REPLICATION_USER}
-      MYSQL_REPLICATION_PASSWORD: ${MYSQL_PLAYLIST_REPLICATION_PASSWORD}
-    ports:
-      - "1010:3306"
-    volumes:
-      - ./mysql/playlist/sql/01_playlist_db.sql:/docker-entrypoint-initdb.d/01_playlist_db.sql
-
-      - ./data/mysql/data/playlist-primary/data:/var/lib/mysql
-    networks:
-      - db-network
-    command: >
-      --server-id=1
-      --log-bin=mysql-bin
-      --binlog-do-db=PLAYLIST
-      --gtid-mode=ON
-      --enforce-gtid-consistency=ON
-      --log-replica-updates=ON
-      --binlog-expire-logs-seconds=604800
-
-  activity-primary:
-    image: mysql:8.4.0
-    container_name: activity-primary
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_ACTIVITY_PASSWORD}
-      MYSQL_REPLICATION_USER: ${MYSQL_ACTIVITY_REPLICATION_USER}
-      MYSQL_REPLICATION_PASSWORD: ${MYSQL_ACTIVITY_REPLICATION_PASSWORD}
-    ports:
-      - "1020:3306"
-    volumes:
-      - ./mysql/activity/sql/01_activity_db.sql:/docker-entrypoint-initdb.d/01_activity_db.sql
-      - ./mysql/activity/sql/1_insert_activity_db.sql:/docker-entrypoint-initdb.d/1_insert_activity_db.sql
-
-      - ./data/mysql/data/activity-primary/data:/var/lib/mysql
-    networks:
-      - db-network
-    command: >
-      --server-id=1
-      --log-bin=mysql-bin
-      --binlog-do-db=ACTIVITY
-      --gtid-mode=ON
-      --enforce-gtid-consistency=ON
-      --log-replica-updates=ON
-      --binlog-expire-logs-seconds=604800
-
-
   content-primary:
     image: mysql:8.4.0
     container_name: content-primary
@@ -114,18 +64,19 @@ services:
       --log-replica-updates=ON
       --binlog-expire-logs-seconds=604800
 
-  activity-nosql:
-    image: mongo:latest
-    container_name: activity-nosql
+  library-mongodb:
+    image: mongodb/mongodb-atlas-local:latest
+    container_name: library-mongodb
     ports:
       - "1038:27017"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGODB_INITDB_ROOT_USERNAME: ${MONGO_LIBRARY_ROOT_USER:-root}
+      MONGODB_INITDB_ROOT_PASSWORD: ${MONGO_LIBRARY_ROOT_PASSWORD:-password}
     volumes:
-      - ./nosql/activity/1_init.js:/docker-entrypoint-initdb.d/1_init.js:ro
-      
-      - ./data/mongo/activity:/data/db
+      - ./nosql/library/1_init.js:/docker-entrypoint-initdb.d/1_init.js:ro
+      - ./data/mongo/library:/data/db
+    networks:
+      - db-network
     restart: unless-stopped
 
   elasticsearch:
