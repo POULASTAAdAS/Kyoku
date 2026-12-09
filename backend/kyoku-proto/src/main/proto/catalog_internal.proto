@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package com.poulastaa.common.proto;
+
+option java_multiple_files = true;
+option java_package = "com.poulastaa.common.proto";
+
+// Internal gRPC contract for library -> catalog calls.
+service CatalogInternalService {
+  rpc matchSongs(RequestMatchSongs) returns (ResponseMatchSongs);
+  rpc getSongsByIds(RequestGetSongsByIds) returns (ResponseGetSongsByIds);
+}
+
+// Pass light-weight data -- client request on demand.
+
+message Track {
+  int32 position = 1; // Index in the source (e.g., Spotify) playlist
+  string title = 2;
+  repeated string artists = 3;
+  optional string album = 4;
+}
+
+message RequestMatchSongs {
+  string user_id = 1; // UUID string
+  repeated Track tracks = 2;
+}
+
+message Match {
+  int32 position = 1;
+  int64 song_id = 2;
+  float score = 3;
+}
+
+message ResponseMatchSongs {
+  repeated Match matches = 1;
+}
+
+message RequestGetSongsByIds {
+  string user_id = 1; // UUID string
+  repeated int64 song_ids = 2;
+}
+
+message ResponseArtistSummary {
+  int64 id = 1;
+  string name = 2;
+  optional string cover_image = 3;
+}
+
+message ResponseAlbumSummary {
+  int64 id = 1;
+  string name = 2;
+}
+
+message ResponseSong {
+  int64 id = 1;
+  string title = 2;
+  optional string poster = 3;
+  int32 release_year = 4;
+  optional string composer = 5;
+  int64 popularity = 6;
+  repeated ResponseArtistSummary artists = 7;
+  optional ResponseAlbumSummary album = 8;
+}
+
+message ResponseGetSongsByIds {
+  repeated ResponseSong songs = 1;
+}
