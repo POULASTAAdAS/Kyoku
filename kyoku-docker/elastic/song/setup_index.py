@@ -109,8 +109,8 @@ def create_index_with_mapping(es):
     index_body = {
         "settings": {
             "number_of_shards": 2,
-            "number_of_replicas": 2,
-            "refresh_interval": "-1",
+            "number_of_replicas": 0,
+            "refresh_interval": "1s",
             "analysis": {
                 "analyzer": {
                     "song_name_analyzer": {
