@@ -57,6 +57,9 @@ dependencies {
     // RabbitMQ (notification events)
     implementation("org.springframework.boot:spring-boot-starter-amqp")
 
+    // MinIO (presigned avatar upload URLs)
+    implementation("io.minio:minio:8.5.17")
+
     developmentOnly("org.springframework.boot:spring-boot-devtools")
 
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")

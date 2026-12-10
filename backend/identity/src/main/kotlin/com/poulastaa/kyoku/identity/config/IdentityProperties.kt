@@ -14,6 +14,7 @@ data class IdentityProperties(
     @field:Valid val bcrypt: BcryptProperties,
     @field:Valid val otp: OtpProperties,
     @field:Valid val verifyEmail: VerifyEmailProperties,
+    @field:Valid val minio: MinioProperties,
 ) {
     data class JwtProperties(
         @field:NotBlank val issuer: String,
@@ -40,5 +41,15 @@ data class IdentityProperties(
     data class VerifyEmailProperties(
         @field:Positive val ttlMinutes: Long,
         @field:NotBlank val baseUrl: String,
+    )
+
+    data class MinioProperties(
+        @field:NotBlank val endpoint: String,
+        @field:NotBlank val accessKey: String,
+        @field:NotBlank val secretKey: String,
+        @field:NotBlank val bucket: String,
+        @field:NotBlank val publicBaseUrl: String,
+        @field:Positive val presignTtlSeconds: Int,
+        @field:Positive val maxAvatarBytes: Long,
     )
 }

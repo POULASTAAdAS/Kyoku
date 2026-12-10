@@ -68,8 +68,6 @@ class PlaylistController(
         service.deletePlaylist(validateUserId(rawUserId), id)
     }
 
-    // TODO [Step 5 - File removal]: Add POST /api/v1/library/playlists/{id}/cover/upload-url (verify X-User-Id owns playlist, return MinIO presigned PUT URL).
-
     private fun validateUserId(raw: String): UserId = try {
         UUID.fromString(raw).toString()
     } catch (_: IllegalArgumentException) {

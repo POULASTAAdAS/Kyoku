@@ -87,7 +87,6 @@ flowchart LR
 3. **Cross-step `TODO`s to leave in `library`:**
    - `// TODO [Step 4 - Local MongoDB Atlas]: Point spring.data.mongodb.uri to local MongoDB Atlas library_db once container is running and verify playlist CRUD + unique (userId, spotifyPlaylistId) index.`
    - `// TODO [Step 4 - Catalog gRPC]: Wire kyoku-proto-common gRPC client to catalog for matchSongs() and getSongsByIds() hydration; remove temporary stub/fallback once catalog is up.`
-   - `// TODO [Step 5 - File removal]: Add POST /api/v1/library/playlists/{id}/cover/upload-url (verify X-User-Id owns playlist, return MinIO presigned PUT URL).`
 
 **Verify:** `library` compiles cleanly with zero MySQL dependencies and all controller/service logic wired against `library_db` repositories and `kyoku-proto-common` client interfaces.
 
@@ -117,15 +116,14 @@ flowchart LR
 
 ## Step 5 — Remove `file` Service & Delegate Uploads
 
-1. **Delegate authenticated uploads to owning services (resolves Step 2 & Step 3 `TODO`s):**
+1. **Delegate authenticated uploads to owning service (resolves Step 2 `TODO`):**
    - `identity`: implement `POST /api/v1/identity/me/avatar/upload-url` returning a short-lived MinIO presigned `PUT` URL (validating content-type & max file size).
-   - `library`: implement `POST /api/v1/library/playlists/{id}/cover/upload-url` (checks `X-User-Id` owns playlist, returns MinIO presigned `PUT` URL).
 2. **Keep public static files on `kyoku-static-nginx`:**
    - Public images and static HTML pages continue serving directly from `kyoku-static-nginx` → MinIO `cdn` bucket (zero JVM involvement).
 3. **Delete `file` service:**
    - Remove the `file` Gradle module (eliminates the ~1.12 GB Ehcache double-allocation leak and legacy split-bucket config) and remove `file` from [system-design/architecture.md](../../system-design/architecture.md).
 
-**Verify:** Presigned upload URLs work from `identity` and `library` directly to MinIO; public images continue serving via `kyoku-static-nginx`; `file` service is gone.
+**Verify:** Presigned avatar upload URLs work from `identity` directly to MinIO; public images continue serving via `kyoku-static-nginx`; `file` service is gone.
 
 ---
 

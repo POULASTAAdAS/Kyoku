@@ -119,6 +119,4 @@ class PlaylistService(
         cacheService.evictUserPlaylists(userId)
         cacheService.evictPlaylist(playlistId)
     }
-
-    // TODO [Step 5 - File removal]: Add POST /api/v1/library/playlists/{id}/cover/upload-url (verify X-User-Id owns playlist, return MinIO presigned PUT URL).
 }

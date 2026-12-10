@@ -4,12 +4,15 @@ import com.poulastaa.common.response.ErrorCode
 import com.poulastaa.common.response.KyokuException
 import com.poulastaa.kyoku.identity.model.Endpoints
 import com.poulastaa.kyoku.identity.model.request.UpdateProfileRequest
+import com.poulastaa.kyoku.identity.model.request.UploadUrlRequest
+import com.poulastaa.kyoku.identity.model.response.ResponseUploadUrl
 import com.poulastaa.kyoku.identity.model.response.ResponseUser
 import com.poulastaa.kyoku.identity.service.UserService
 import com.poulastaa.kyoku.identity.utils.UserId
 import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RestController
@@ -30,7 +33,14 @@ class UserController(
         @Valid @RequestBody req: UpdateProfileRequest,
     ): ResponseUser = service.updateProfile(parseUserId(rawUserId), req)
 
-    // TODO [Step 5 - File removal]: Add POST /api/v1/identity/me/avatar/upload-url using MinioClient to return a short-lived presigned PUT URL for profile pictures.
+    @PostMapping(Endpoints.USER_AVATAR_UPLOAD_URL)
+    fun createAvatarUploadUrl(
+        @RequestHeader("X-User-Id") rawUserId: String,
+        @Valid @RequestBody req: UploadUrlRequest,
+    ): ResponseUploadUrl = service.createAvatarUploadUrl(
+        userId = parseUserId(rawUserId),
+        request = req
+    )
 
     private fun parseUserId(raw: String): UserId = try {
         UUID.fromString(raw)

@@ -27,4 +27,5 @@ object Endpoints {
     // Protected user routes
     const val USER_ME = "$BASE/me"
     const val USER_PROFILE = "$BASE/profile"
+    const val USER_AVATAR_UPLOAD_URL = "$BASE/me/avatar/upload-url"
 }
