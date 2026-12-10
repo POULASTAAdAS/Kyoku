@@ -5,4 +5,5 @@ include(
     ":kyoku-proto",
     ":identity",
     ":library",
+    ":catalog",
 )
