@@ -92,14 +92,14 @@ flowchart TB
 | **`gateway`** | None | Redis (`gw:*`) | Routing, JWT validation, Bucket4j rate-limiting. |
 | **`identity`** | MySQL `USER` | Redis (`id:*`), RabbitMQ (pub), MinIO (presigned avatar PUT) | Owns user accounts, roles, JWT tokens, and avatar upload URLs. |
 | **`catalog`** | MySQL `CONTENT`, Elasticsearch | Redis (`cat:*`) | **Serves catalog metadata** (songs, artists, albums, genres), search, and generates HMAC-signed streaming URLs. |
-| **`library`** | MongoDB `library_db` | Redis (`lib:*`), RabbitMQ (pub), MinIO (presigned cover PUT) | **Saves all user data** (playlists, likes, follows, saved albums, pinned items, play history) and playlist cover upload URLs. Fetches metadata via gRPC from `catalog`. |
+| **`library`** | MongoDB `library_db` | Redis (`lib:*`), RabbitMQ (pub) | **Saves all user data** (playlists, likes, follows, saved albums, pinned items, play history). Fetches metadata via gRPC from `catalog`. |
 | **`Static Nginx`** | MinIO / Media Disk (read-only) | None | Serves public images and static HTML/assets directly (`kyoku-static-nginx`), preserving Nginx/Cloudflare edge caching without routing public reads through `gateway`. |
 | **`Media Nginx`** | MinIO / Media Disk (read-only) | None | Streams audio directly to the client after verifying HMAC-signed URLs (`media_auth.js`), keeping heavy media bytes off the API services. |
 | **`notification`** | None | RabbitMQ (sub) | Stateless consumer for emails, OTP delivery, and notifications. |
 
 ## Streaming & File Flows
 1. **Audio Streaming:** `Client` → `gateway` → `catalog` (returns HMAC-signed URL) → `Client` streams audio directly from `Media Nginx` → `MinIO / Media Disk`.
-2. **Authenticated Uploads:** `Client` → `gateway` → `identity` (`POST /api/v1/identity/me/avatar/upload-url`) or `library` (`POST /api/v1/library/playlists/{id}/cover/upload-url`) → returns short-lived MinIO presigned `PUT` URL → `Client` uploads directly to MinIO.
+2. **Authenticated Uploads:** `Client` → `gateway` → `identity` (`POST /api/v1/identity/me/avatar/upload-url`) → returns short-lived MinIO presigned `PUT` URL → `Client` uploads directly to MinIO.
 3. **Public Static Assets / Images:** `Client` → `Static Nginx` (`kyoku-static-nginx`) → `MinIO / Media Disk` (cached at edge).
 
 ## Key Rules

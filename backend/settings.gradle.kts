@@ -6,4 +6,5 @@ include(
     ":identity",
     ":library",
     ":catalog",
+    ":notification",
 )
