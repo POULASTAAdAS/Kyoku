@@ -7,4 +7,5 @@ include(
     ":library",
     ":catalog",
     ":notification",
+    ":gateway",
 )

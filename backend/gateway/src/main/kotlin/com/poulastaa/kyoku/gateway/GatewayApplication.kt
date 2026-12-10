@@ -1,11 +1,11 @@
-package com.poulastaa.kyoku.validator
+package com.poulastaa.kyoku.gateway
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 
 @SpringBootApplication
-class ValidatorApplication
+class GatewayApplication
 
 fun main(args: Array<String>) {
-	runApplication<ValidatorApplication>(*args)
+    runApplication<GatewayApplication>(*args)
 }
