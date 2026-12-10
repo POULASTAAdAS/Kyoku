@@ -5,6 +5,7 @@ import com.poulastaa.kyoku.notification.model.dto.NotificationPayload
 import com.poulastaa.kyoku.notification.model.dto.NotificationType
 import com.poulastaa.kyoku.notification.utils.generateForgotPasswordMailContent
 import com.poulastaa.kyoku.notification.utils.generateVerificationMailContent
+import com.poulastaa.kyoku.notification.utils.generateWelcomeBackContent
 import com.poulastaa.kyoku.notification.utils.generateWelcomeMailContent
 import org.springframework.stereotype.Service
 import org.springframework.web.util.HtmlUtils
@@ -65,6 +66,20 @@ class EmailTemplateService(
                 htmlBody = generateWelcomeMailContent(
                     username = safeUsername,
                     devMail = safeDevMail,
+                    socialLinks = socialLinks,
+                    appUrl = HtmlUtils.htmlEscape(properties.mail.appUrl),
+                ),
+            )
+
+            NotificationType.WELCOME_BACK -> RenderedEmail(
+                subject = "Welcome Back to Kyoku!",
+                htmlBody = generateWelcomeBackContent(
+                    devMail = safeDevMail,
+                    username = safeUsername,
+                    // TODO: Pass real user stats (allLibrarySongs, playlist, totalHour) from library service later.
+                    allLibrarySongs = 0,
+                    playlist = 0,
+                    totalHour = 0,
                     socialLinks = socialLinks,
                     appUrl = HtmlUtils.htmlEscape(properties.mail.appUrl),
                 ),

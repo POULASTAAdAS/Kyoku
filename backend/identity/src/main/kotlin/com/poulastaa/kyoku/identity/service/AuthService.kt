@@ -46,7 +46,14 @@ class AuthService(
 ) {
     private val secureRandom = SecureRandom()
 
-    fun processEmailSignIn(request: EmailSignIn): AuthResponse {
+    /**
+     * Email sign-in follows the same verification-link flow as signup:
+     * 1. Verifies email + password against USER DB.
+     * 2. Stores a pending login session in Redis with a server-generated (registrationId, verificationNonce)
+     *    and sends a VERIFY_EMAIL link to the user's inbox.
+     * 3. Once the user clicks the link, the originating device claims tokens via POST /verify-email/state.
+     */
+    fun processEmailSignIn(request: EmailSignIn): SignupPendingResponse {
         val user = databaseService.findUserByEmailAndType(request.email, UserType.EMAIL)
             ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Invalid email or password.")
 
@@ -56,7 +63,45 @@ class AuthService(
             )
         ) throw KyokuException(ErrorCode.UNAUTHORIZED, "Invalid email or password.")
 
-        return issueSession(user)
+        val registrationId = UUID.randomUUID().toString()
+        val verificationNonce = jwtService.generateOpaqueToken()
+        val rawVerifyToken = jwtService.generateOpaqueToken()
+        val verifyTokenHash = jwtService.sha256Hex(rawVerifyToken)
+
+        val pending = PendingSignup(
+            registrationId = registrationId,
+            email = user.email,
+            username = user.username,
+            displayName = user.displayName,
+            passwordHash = user.passwordHash,
+            countryCode = user.countryCode,
+            birthDate = user.birthDate,
+            nonceHash = jwtService.sha256Hex(verificationNonce),
+            verified = false,
+            isLogin = true,
+        )
+
+        cacheService.savePendingSignup(
+            pending = pending,
+            verifyTokenHash = verifyTokenHash,
+            ttlMinutes = properties.verifyEmail.ttlMinutes
+        )
+
+        val verificationUrl = "${properties.verifyEmail.baseUrl}?token=$rawVerifyToken"
+        notificationService.publish(
+            payload = NotificationPayload(
+                type = NotificationType.VERIFY_EMAIL,
+                email = user.email,
+                username = user.username,
+                verificationUrl = verificationUrl,
+            )
+        )
+
+        return SignupPendingResponse(
+            registrationId = registrationId,
+            verificationNonce = verificationNonce,
+            message = "Verification email sent. Please verify your email to complete login.",
+        )
     }
 
     /**
@@ -90,7 +135,11 @@ class AuthService(
             verified = false,
         )
 
-        cacheService.savePendingSignup(pending, verifyTokenHash, properties.verifyEmail.ttlMinutes)
+        cacheService.savePendingSignup(
+            pending = pending,
+            verifyTokenHash = verifyTokenHash,
+            ttlMinutes = properties.verifyEmail.ttlMinutes
+        )
 
         val verificationUrl = "${properties.verifyEmail.baseUrl}?token=$rawVerifyToken"
         notificationService.publish(
@@ -122,15 +171,23 @@ class AuthService(
         val pending = cacheService.getPendingSignup(registrationId)
             ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Signup session has expired.")
 
-        if (!databaseService.existsByEmailAndType(pending.email, UserType.EMAIL)) {
-            databaseService.createUser(
-                userType = UserType.EMAIL,
-                email = pending.email,
-                username = pending.username,
-                displayName = pending.displayName,
-                passwordHash = pending.passwordHash,
-                countryCode = pending.countryCode,
-                birthDate = pending.birthDate,
+        if (!pending.isLogin &&
+            !databaseService.existsByEmailAndType(pending.email, UserType.EMAIL)
+        ) databaseService.createUser(
+            userType = UserType.EMAIL,
+            email = pending.email,
+            username = pending.username,
+            displayName = pending.displayName,
+            passwordHash = pending.passwordHash,
+            countryCode = pending.countryCode,
+            birthDate = pending.birthDate,
+        ).also {
+            notificationService.publish(
+                NotificationPayload(
+                    type = NotificationType.WELCOME,
+                    email = it.email,
+                    username = it.username,
+                )
             )
         }
 
@@ -196,6 +253,13 @@ class AuthService(
                 message = "Google account mismatch."
             )
 
+            notificationService.publish(
+                NotificationPayload(
+                    type = NotificationType.WELCOME_BACK,
+                    email = existing.email,
+                    username = existing.username,
+                )
+            )
             existing
         } else {
             databaseService.createUser(
@@ -206,7 +270,15 @@ class AuthService(
                 passwordHash = passwordEncoder.encode(googleSub),
                 countryCode = request.countryCode,
                 profileUrl = pictureUrl,
-            )
+            ).also { created ->
+                notificationService.publish(
+                    NotificationPayload(
+                        type = NotificationType.WELCOME,
+                        email = created.email,
+                        username = created.username,
+                    )
+                )
+            }
         }
 
         return issueSession(user)

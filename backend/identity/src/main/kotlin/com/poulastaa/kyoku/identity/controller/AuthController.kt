@@ -38,9 +38,10 @@ class AuthController(
     // --- Public routes ---
 
     @PostMapping(Endpoints.EMAIL_SIGN_IN)
+    @ResponseStatus(HttpStatus.ACCEPTED)
     fun emailLogIn(
         @Valid @RequestBody req: EmailSignIn,
-    ): AuthResponse = service.processEmailSignIn(req)
+    ): SignupPendingResponse = service.processEmailSignIn(req)
 
     @PostMapping(Endpoints.EMAIL_SIGN_UP)
     @ResponseStatus(HttpStatus.ACCEPTED)

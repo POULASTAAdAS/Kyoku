@@ -12,4 +12,5 @@ data class PendingSignup(
     val birthDate: LocalDate? = null,
     val nonceHash: String,
     val verified: Boolean = false,
+    val isLogin: Boolean = false,
 )

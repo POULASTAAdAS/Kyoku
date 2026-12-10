@@ -4,6 +4,7 @@ enum class NotificationType {
     VERIFY_EMAIL,
     FORGOT_PASSWORD_OTP,
     WELCOME,
+    WELCOME_BACK,
 }
 
 data class NotificationPayload(

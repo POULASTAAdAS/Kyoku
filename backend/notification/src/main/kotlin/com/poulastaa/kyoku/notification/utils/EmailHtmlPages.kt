@@ -797,9 +797,10 @@ fun generateWelcomeMailContent(
 // TODO pull info from user or content service
 fun generateWelcomeBackContent(
     devMail: Email,
-    allLibrarySongs: Int,
+    allLibrarySongs: Int = 0,
     playlist: Int,
     totalHour: Int,
+    username: Username,
     socialLinks: SocialLinks,
     appUrl: String,
 ) = """
@@ -1082,7 +1083,7 @@ fun generateWelcomeBackContent(
 
         <tr>
             <td class="content-section">
-                <h2 class="greeting">Great to see you again! 👋</h2>
+                <h2 class="greeting">Great to see you again, ${username.uppercase()}! 👋</h2>
 
                 <p class="message-text">
                     We've missed you! While you were away, we've added
