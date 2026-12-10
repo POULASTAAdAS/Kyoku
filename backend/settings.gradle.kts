@@ -4,4 +4,5 @@ include(
     ":kyoku-response",
     ":kyoku-proto",
     ":identity",
+    ":library",
 )
