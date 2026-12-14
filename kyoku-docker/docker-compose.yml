@@ -165,16 +165,36 @@ services:
     ports:
       - "1040:6379"
     environment:
-      REDIS_PASSWROD: contentRedis
+      REDIS_PASSWORD: ${REDIS_CONTENT_PASSWORD:-root}
     command: [
       "redis-server",
       "--requirepass",
-      "contentRedis",
+      "${REDIS_CONTENT_PASSWORD:-root}",
       "--appendonly",
       "yes"
     ]
     volumes:
       - "./data/redis/gateway:/data"
+    networks:
+      - db-network
+
+  redis-insight:
+    image: redis/redisinsight:latest
+    container_name: redis-insight
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5540:5540"
+    environment:
+      RI_REDIS_HOST: gateway-redis
+      RI_REDIS_PORT: 6379
+      RI_REDIS_PASSWORD: ${REDIS_CONTENT_PASSWORD:-root}
+      RI_REDIS_ALIAS: kyoku-redis
+    volumes:
+      - "./data/redis/insight:/data"
+    networks:
+      - db-network
+    depends_on:
+      - gateway-redis
 
   kyoku-file-minio:
     # minio/minio is no longer published (Docker Hub repo removed). Chainguard ships the maintained free build.
@@ -276,8 +296,8 @@ services:
       - "1100:5672"     # AMQP (your custom host port)
       - "14000:15672"   # management UI
     environment:
-      RABBITMQ_DEFAULT_USER: root
-      RABBITMQ_DEFAULT_PASS: rabbitNotification
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-root}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-root}
     volumes:
       - "./data/rabbit/notification:/var/lib/rabbitmq"
 

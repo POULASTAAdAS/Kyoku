@@ -1,1 +1,2 @@
 com.poulastaa.common.response.KyokuResponseAutoConfiguration
+com.poulastaa.common.response.logging.KyokuReactiveLoggingAutoConfiguration

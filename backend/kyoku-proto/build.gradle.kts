@@ -22,6 +22,7 @@ repositories {
 }
 
 extra["springGrpcVersion"] = "0.12.0"
+extra["protobufVersion"] = "4.31.1"
 
 dependencyManagement {
     imports {
@@ -32,12 +33,12 @@ dependencyManagement {
 dependencies {
     api("io.grpc:grpc-protobuf")
     api("io.grpc:grpc-stub")
-    api("com.google.protobuf:protobuf-java")
+    api("com.google.protobuf:protobuf-java:${property("protobufVersion")}")
 }
 
 protobuf {
     protoc {
-        artifact = "com.google.protobuf:protoc"
+        artifact = "com.google.protobuf:protoc:${property("protobufVersion")}"
     }
     plugins {
         id("grpc") {
