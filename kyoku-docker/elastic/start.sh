@@ -106,7 +106,7 @@ echo "       2. Import artist data from MySQL to Elasticsearch"
 echo "       3. Create the 'songs' index with mappings (elastic/song)"
 echo "       4. Import song data from MySQL to Elasticsearch"
 echo ""
-docker_compose --profile setup run --rm elastic-setup
+docker_compose run --rm elastic-setup
 
 if [ $? -ne 0 ]; then
     echo ""

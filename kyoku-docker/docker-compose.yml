@@ -104,6 +104,27 @@ services:
       retries: 5
     restart: unless-stopped
 
+  kibana-setup:
+    image: curlimages/curl:8.11.1
+    container_name: kibana-setup
+    networks:
+      - db-network
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    command:
+      - -sfS
+      - -u
+      - "elastic:${ELASTIC_ROOT_PASSWORD}"
+      - -X
+      - POST
+      - http://elasticsearch:9200/_security/user/kibana_system/_password
+      - -H
+      - "Content-Type: application/json"
+      - -d
+      - '{"password":"${KIBANA_SYSTEM_PASSWORD}"}'
+    restart: "no"
+
   kibana:
     image: docker.elastic.co/kibana/kibana:8.11.0
     container_name: kibana
@@ -121,6 +142,8 @@ services:
     depends_on:
       elasticsearch:
         condition: service_healthy
+      kibana-setup:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   elastic-setup:
@@ -144,18 +167,8 @@ services:
       - MYSQL_PORT=3306
       - MYSQL_USER=root
       - MYSQL_PASSWORD=${MYSQL_ROOT_CONTENT_PASSWORD}
-    command: >
-      sh -c "echo 'Starting artist setup...' &&
-             python artist/setup_index.py &&
-             echo 'Artist setup complete. Starting artist import...' &&
-             python artist/import_data.py &&
-             echo 'Starting song setup...' &&
-             python song/setup_index.py &&
-             echo 'Song setup complete. Starting song import...' &&
-             python song/import_data.py"
+    command: ["python", "run_setup.py"]
     restart: "on-failure:3"
-    profiles:
-      - setup
 
 
   gateway-redis:
@@ -196,6 +209,17 @@ services:
     depends_on:
       - gateway-redis
 
+  # Preflight guard: fails MinIO startup if any required static image folder is missing or empty.
+  kyoku-static-preflight:
+    image: cgr.dev/chainguard/minio-client:latest-dev
+    container_name: kyoku-static-preflight
+    user: "${KYOKU_UID:-502}:${KYOKU_GID:-20}"
+    entrypoint: ["/bin/sh", "/scripts/validate-static-sources.sh", "/source"]
+    volumes:
+      - ./minio/static:/scripts:ro
+      - ${COMPRESSED_DATA_DIR:-../../data/compressed}:/source:ro
+    restart: "no"
+
   kyoku-file-minio:
     # minio/minio is no longer published (Docker Hub repo removed). Chainguard ships the maintained free build.
     # latest-dev includes a shell (busybox), needed by the healthcheck.
@@ -214,14 +238,17 @@ services:
       - ${MINIO_DATA_DIR:-../../data/minio}/file:/data
     networks:
       - db-network
+    depends_on:
+      kyoku-static-preflight:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:9000/minio/health/live || wget -q -O /dev/null http://localhost:9000/minio/health/live"]
       interval: 30s
       timeout: 20s
       retries: 3
 
-  # One-off job: creates the public "cdn" bucket and uploads compressed images.
-  # Run manually: docker compose --profile static-setup run --rm kyoku-static-setup
+  # Runs automatically on `docker compose up` once MinIO is healthy: creates the public "cdn" bucket
+  # and mirrors compressed images into it (idempotent; can also be re-run via `docker compose run --rm kyoku-static-setup`).
   kyoku-static-setup:
     image: cgr.dev/chainguard/minio-client:latest-dev
     container_name: kyoku-static-setup
@@ -241,8 +268,7 @@ services:
     depends_on:
       kyoku-file-minio:
         condition: service_healthy
-    profiles:
-      - static-setup
+    restart: "no"
 
   # Public static images (artist / genre / poster). Cache layer between the cloudflared tunnel and MinIO.
   kyoku-static-nginx:

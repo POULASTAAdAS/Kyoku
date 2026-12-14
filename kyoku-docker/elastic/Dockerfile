@@ -16,9 +16,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy Python scripts (one folder per index)
+# Copy Python scripts (one folder per index + startup runner)
+COPY run_setup.py .
 COPY artist/ ./artist/
 COPY song/ ./song/
 
-# Default command - can be overridden
-CMD ["python", "-c", "print('Run with: python artist/setup_index.py && python artist/import_data.py && python song/setup_index.py && python song/import_data.py')"]
+# Default command checks each index and only imports empty/missing models
+CMD ["python", "run_setup.py"]

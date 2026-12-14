@@ -115,6 +115,20 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
+COMPRESSED_DATA_DIR_VALUE="$(awk -F= '/^[[:space:]]*COMPRESSED_DATA_DIR=/{sub(/^[^=]*=/, ""); print; exit}' "$DOCKER_DIR/.env" | tr -d '\r')"
+COMPRESSED_DATA_DIR_VALUE="${COMPRESSED_DATA_DIR_VALUE%\"}"
+COMPRESSED_DATA_DIR_VALUE="${COMPRESSED_DATA_DIR_VALUE#\"}"
+COMPRESSED_DATA_DIR_VALUE="${COMPRESSED_DATA_DIR_VALUE%\'}"
+COMPRESSED_DATA_DIR_VALUE="${COMPRESSED_DATA_DIR_VALUE#\'}"
+COMPRESSED_DATA_DIR_VALUE="${COMPRESSED_DATA_DIR_VALUE:-../../data/compressed}"
+if [[ "$COMPRESSED_DATA_DIR_VALUE" = /* ]]; then
+  RESOLVED_COMPRESSED_DIR="$COMPRESSED_DATA_DIR_VALUE"
+else
+  RESOLVED_COMPRESSED_DIR="$DOCKER_DIR/$COMPRESSED_DATA_DIR_VALUE"
+fi
+
+/bin/sh "$DOCKER_DIR/minio/static/validate-static-sources.sh" "$RESOLVED_COMPRESSED_DIR"
+
 echo "================================================================================================"
 echo "  Kyoku Local Infrastructure"
 echo "================================================================================================"

@@ -186,8 +186,8 @@ def main():
             print("\nSetup complete! Data already exists.")
             sys.exit(0)
         
-        # Delete if partial
-        if count > 0:
+        # Delete if index already exists (empty or partial)
+        if es.indices.exists(index=INDEX_NAME):
             delete_index(es)
         
         # Create index

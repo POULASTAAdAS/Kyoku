@@ -1,7 +1,8 @@
 #!/bin/sh
 # Creates the public static bucket and uploads compressed images into it.
-# Runs inside kyoku-static-setup (cgr.dev/chainguard/minio-client:latest-dev):
-#   docker compose --profile static-setup run --rm kyoku-static-setup
+# Runs automatically on `docker compose up` via kyoku-static-setup (cgr.dev/chainguard/minio-client:latest-dev).
+# Can also be re-run manually:
+#   docker compose run --rm kyoku-static-setup
 #
 # Source (mounted read-only at /source)   ->  Bucket path
 #   artistCover/<Artist>/<Artist>_N.webp  ->  <bucket>/artist/<Artist>/<Artist>_N.webp
@@ -19,12 +20,7 @@ echo "================================================"
 echo "        Kyoku Static Bucket Setup"
 echo "================================================"
 
-for folder in artistCover genreCover songCover; do
-    if [ ! -d "$SOURCE_DIR/$folder" ]; then
-        echo "[ERROR] Missing source folder: $SOURCE_DIR/$folder"
-        exit 1
-    fi
-done
+/bin/sh /scripts/validate-static-sources.sh "$SOURCE_DIR"
 
 echo "[INFO] Connecting to $MINIO_ENDPOINT ..."
 mc alias set "$ALIAS" "$MINIO_ENDPOINT" "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null
