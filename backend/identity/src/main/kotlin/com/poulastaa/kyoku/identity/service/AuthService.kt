@@ -56,13 +56,21 @@ class AuthService(
      */
     fun processEmailSignIn(request: EmailSignIn): SignupPendingResponse {
         val user = databaseService.findUserByEmailAndType(request.email, UserType.EMAIL)
-            ?: throw KyokuException(ErrorCode.NOT_FOUND, "No account found")
+            ?: throw KyokuException(
+                errorCode = ErrorCode.NOT_FOUND,
+                message = "No account found",
+                fieldErrors = mapOf("email" to "No account found"),
+            )
 
         if (!passwordEncoder.matches(
                 request.password,
                 user.passwordHash
             )
-        ) throw KyokuException(ErrorCode.UNAUTHORIZED, "Wrong password")
+        ) throw KyokuException(
+            errorCode = ErrorCode.UNAUTHORIZED,
+            message = "Wrong password",
+            fieldErrors = mapOf("password" to "Wrong password"),
+        )
 
         val registrationId = UUID.randomUUID().toString()
         val verificationNonce = jwtService.generateOpaqueToken()
@@ -116,7 +124,11 @@ class AuthService(
                 request.email,
                 UserType.EMAIL
             )
-        ) throw KyokuException(ErrorCode.CONFLICT, "Email already in use, try logging in.")
+        ) throw KyokuException(
+            errorCode = ErrorCode.CONFLICT,
+            message = "Email already in use, try logging in.",
+            fieldErrors = mapOf("email" to "Email already in use, try logging in."),
+        )
 
         val registrationId = UUID.randomUUID().toString()
         val verificationNonce = jwtService.generateOpaqueToken()
@@ -325,7 +337,11 @@ class AuthService(
 
     fun forgotPassword(request: ForgotPasswordRequest): MessageResponse {
         val user = databaseService.findUserByEmailAndType(request.email, UserType.EMAIL)
-            ?: throw KyokuException(ErrorCode.NOT_FOUND, "No account found")
+            ?: throw KyokuException(
+                errorCode = ErrorCode.NOT_FOUND,
+                message = "No account found",
+                fieldErrors = mapOf("email" to "No account found"),
+            )
 
         val otp = "%06d".format(secureRandom.nextInt(1_000_000))
         val otpHash = jwtService.sha256Hex(otp)
@@ -350,10 +366,18 @@ class AuthService(
         val user = databaseService.findUserByEmailAndType(
             request.email,
             UserType.EMAIL
-        ) ?: throw KyokuException(ErrorCode.NOT_FOUND, "No account found")
+        ) ?: throw KyokuException(
+            errorCode = ErrorCode.NOT_FOUND,
+            message = "No account found",
+            fieldErrors = mapOf("email" to "No account found"),
+        )
 
         val storedHash = cacheService.getForgotPasswordOtpHash(request.email)
-            ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Code expired")
+            ?: throw KyokuException(
+                errorCode = ErrorCode.UNAUTHORIZED,
+                message = "Code expired",
+                fieldErrors = mapOf("otp" to "Code expired"),
+            )
 
         val attempts = cacheService.incrementOtpAttempts(request.email)
         if (attempts > properties.otp.maxAttempts) {
@@ -363,8 +387,9 @@ class AuthService(
 
         val providedHash = jwtService.sha256Hex(request.otp)
         if (!constantTimeEquals(providedHash, storedHash)) throw KyokuException(
-            ErrorCode.UNAUTHORIZED,
-            "Incorrect code"
+            errorCode = ErrorCode.UNAUTHORIZED,
+            message = "Incorrect code",
+            fieldErrors = mapOf("otp" to "Incorrect code"),
         )
 
         cacheService.clearForgotPasswordOtp(request.email)
@@ -389,8 +414,9 @@ class AuthService(
 
         if (passwordEncoder.matches(request.newPassword, user.passwordHash)) {
             throw KyokuException(
-                ErrorCode.VALIDATION_FAILED,
-                "Your new password must not be same as old password."
+                errorCode = ErrorCode.VALIDATION_FAILED,
+                message = "Your new password must not be same as old password.",
+                fieldErrors = mapOf("newPassword" to "Your new password must not be same as old password."),
             )
         }
 
@@ -415,14 +441,16 @@ class AuthService(
                 user.passwordHash
             )
         ) throw KyokuException(
-            ErrorCode.UNAUTHORIZED,
-            "Wrong password"
+            errorCode = ErrorCode.UNAUTHORIZED,
+            message = "Wrong password",
+            fieldErrors = mapOf("currentPassword" to "Wrong password"),
         )
 
         if (passwordEncoder.matches(request.newPassword, user.passwordHash)) {
             throw KyokuException(
-                ErrorCode.VALIDATION_FAILED,
-                "Your new password must not be same as old password."
+                errorCode = ErrorCode.VALIDATION_FAILED,
+                message = "Your new password must not be same as old password.",
+                fieldErrors = mapOf("newPassword" to "Your new password must not be same as old password."),
             )
         }
 

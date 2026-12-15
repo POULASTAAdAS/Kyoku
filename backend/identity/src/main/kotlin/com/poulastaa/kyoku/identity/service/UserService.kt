@@ -58,14 +58,16 @@ class UserService(
     ): ResponseUploadUrl {
         val ext = ALLOWED_IMAGE_TYPES[request.contentType.lowercase()]
             ?: throw KyokuException(
-                ErrorCode.VALIDATION_FAILED,
-                "Unsupported image type '${request.contentType}'. Allowed: image/jpeg, image/png, image/webp.",
+                errorCode = ErrorCode.VALIDATION_FAILED,
+                message = "Unsupported image type '${request.contentType}'. Allowed: image/jpeg, image/png, image/webp.",
+                fieldErrors = mapOf("contentType" to "Unsupported image type '${request.contentType}'. Allowed: image/jpeg, image/png, image/webp."),
             )
 
         if (request.contentLength > properties.minio.maxAvatarBytes) {
             throw KyokuException(
-                ErrorCode.VALIDATION_FAILED,
-                "File exceeds maximum allowed size of ${properties.minio.maxAvatarBytes} bytes.",
+                errorCode = ErrorCode.VALIDATION_FAILED,
+                message = "File exceeds maximum allowed size of ${properties.minio.maxAvatarBytes} bytes.",
+                fieldErrors = mapOf("contentLength" to "File exceeds maximum allowed size of ${properties.minio.maxAvatarBytes} bytes."),
             )
         }
 

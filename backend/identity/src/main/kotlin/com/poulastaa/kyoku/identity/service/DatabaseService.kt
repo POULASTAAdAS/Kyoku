@@ -129,7 +129,11 @@ class DatabaseService(
         ?: throw KyokuException(ErrorCode.INTERNAL_ERROR, "UserType '${userType.name}' is not configured.")
 
     private fun getCountry(code: String): EntityCountry = countryDataSource.findByCodeIgnoreCase(code)
-        ?: throw KyokuException(ErrorCode.VALIDATION_FAILED, "Unsupported country code '$code'.")
+        ?: throw KyokuException(
+            errorCode = ErrorCode.VALIDATION_FAILED,
+            message = "Unsupported country code '$code'.",
+            fieldErrors = mapOf("countryCode" to "Unsupported country code '$code'."),
+        )
 
     private fun EntityUser.toDto(): DtoUser = DtoUser(
         id = this.id,
