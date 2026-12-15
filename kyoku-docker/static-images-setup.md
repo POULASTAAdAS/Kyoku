@@ -192,7 +192,7 @@ so an existing content DB keeps the old paths until it is rebuilt from the updat
 4. Refresh data copied from the DB:
    - Elasticsearch artists: `docker compose --profile setup run --rm elastic-setup`
    - Redis cached objects with old paths: `GENRE` (content, 30 min TTL), `SONG:*` (playlist, 6 h TTL). Wait for TTL or delete:
-     `docker exec gateway-redis redis-cli -a contentRedis --scan --pattern 'SONG:*' | xargs -r docker exec -i gateway-redis redis-cli -a contentRedis del` and the same for `GENRE`.
+     `docker exec kyoku-redis redis-cli -a contentRedis --scan --pattern 'SONG:*' | xargs -r docker exec -i kyoku-redis redis-cli -a contentRedis del` and the same for `GENRE`.
 
 Check: pick a few rows
 

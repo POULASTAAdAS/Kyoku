@@ -171,9 +171,9 @@ services:
     restart: "on-failure:3"
 
 
-  gateway-redis:
+  kyoku-redis:
     image: redis/redis-stack:latest
-    container_name: gateway-redis
+    container_name: kyoku-redis
     restart: always
     ports:
       - "1040:6379"
@@ -187,27 +187,9 @@ services:
       "yes"
     ]
     volumes:
-      - "./data/redis/gateway:/data"
+      - "./data/redis/kyoku:/data"
     networks:
       - db-network
-
-  redis-insight:
-    image: redis/redisinsight:latest
-    container_name: redis-insight
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:5540:5540"
-    environment:
-      RI_REDIS_HOST: gateway-redis
-      RI_REDIS_PORT: 6379
-      RI_REDIS_PASSWORD: ${REDIS_CONTENT_PASSWORD:-root}
-      RI_REDIS_ALIAS: kyoku-redis
-    volumes:
-      - "./data/redis/insight:/data"
-    networks:
-      - db-network
-    depends_on:
-      - gateway-redis
 
   # Preflight guard: fails MinIO startup if any required static image folder is missing or empty.
   kyoku-static-preflight:
