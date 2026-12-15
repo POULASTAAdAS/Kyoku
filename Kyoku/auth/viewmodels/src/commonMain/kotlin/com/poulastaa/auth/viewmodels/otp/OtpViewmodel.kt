@@ -10,6 +10,7 @@ import com.poulastaa.common.viewmodels.BaseViewmodel
 import com.poulastaa.common.viewmodels.SnackbarAction
 import com.poulastaa.common.viewmodels.SnackbarType
 import com.poulastaa.common.viewmodels.states.UiTextFiledState
+import com.poulastaa.common.viewmodels.toSnackbarType
 import com.poulastaa.common.viewmodels.stringOk
 import com.poulastaa.common.viewmodels.stringOtpLeaveMessage
 import com.poulastaa.common.viewmodels.stringOtpLengthError
@@ -71,11 +72,17 @@ class OtpViewmodel(
     private fun handleValidationError(error: ErrorResponse<NetworkError>) {
         if (handleCommonError(error)) return
 
-        setOtpError(error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message })
+        setOtpError(
+            message = error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message },
+            type = error.type.toSnackbarType(),
+        )
     }
 
-    private fun setOtpError(message: String) {
+    private fun setOtpError(
+        message: String,
+        type: SnackbarType = SnackbarType.Error,
+    ) {
         updateState { copy(otp = otp.copy(isError = true)) }
-        showSnackbar(message, SnackbarType.Error)
+        showSnackbar(message, type)
     }
 }

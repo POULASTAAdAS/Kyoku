@@ -5,6 +5,7 @@ import com.poulastaa.auth.domain.PasswordCredentialStore
 import com.poulastaa.auth.viewmodels.utils.normalizedEmail
 import com.poulastaa.auth.viewmodels.utils.normalizedPassword
 import com.poulastaa.auth.viewmodels.utils.passwordError
+import com.poulastaa.common.domain.model.DtoMessageResponse
 import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
 import com.poulastaa.common.domain.result.ErrorResponse
@@ -12,6 +13,7 @@ import com.poulastaa.common.viewmodels.BaseViewmodel
 import com.poulastaa.common.viewmodels.SnackbarAction
 import com.poulastaa.common.viewmodels.SnackbarType
 import com.poulastaa.common.viewmodels.states.UiTextFiledState
+import com.poulastaa.common.viewmodels.toSnackbarType
 import com.poulastaa.common.viewmodels.stringOk
 import com.poulastaa.common.viewmodels.stringPasswordMismatchError
 import com.poulastaa.common.viewmodels.stringResetPasswordLeaveMessage
@@ -105,23 +107,28 @@ class ResetPasswordViewmodel(
 
             is AppResult.Success -> {
                 updateState { copy(isMakingApiCall = false) }
-                offerToSaveCredential(state.email, password)
+                offerToSaveCredential(state.email, password, result.response)
                 onEvent(ResetPasswordUiEvent.NavigateToSignIn)
             }
         }
     }
 
     // Keeps the password manager in sync, so the old saved password is replaced instead of failing on next sign-in.
-    private suspend fun offerToSaveCredential(email: String, password: String) {
+    private suspend fun offerToSaveCredential(
+        email: String,
+        password: String,
+        response: DtoMessageResponse,
+    ) {
+        val type = response.type.toSnackbarType()
         if (email.isBlank() || credentialStore.hasSystemSavePrompt) {
-            showSnackbar(stringResetPasswordSuccess(), SnackbarType.Success)
+            showSnackbar(response.message.ifBlank { stringResetPasswordSuccess() }, type)
             if (email.isNotBlank()) credentialStore.save(email, password)
             return
         }
 
         showSnackbar(
             message = stringResetPasswordSuccessSavePrompt(),
-            type = SnackbarType.Success,
+            type = type,
             action = SnackbarAction(label = stringSave()) {
                 credentialStore.save(email, password)
             },
@@ -137,7 +144,10 @@ class ResetPasswordViewmodel(
             }
 
             else -> if (handleCommonError(error).not()) {
-                showSnackbar(error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message }, SnackbarType.Error)
+                showSnackbar(
+                    error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message },
+                    error.type.toSnackbarType(),
+                )
             }
         }
     }

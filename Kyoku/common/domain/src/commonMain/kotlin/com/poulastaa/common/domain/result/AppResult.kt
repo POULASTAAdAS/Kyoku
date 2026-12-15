@@ -13,6 +13,7 @@ data class ErrorResponse<out E : Err>(
     val error: E,
     val code: Int = -1,
     val message: String = "",
+    val type: MessageType = MessageType.ERROR,
     val t: Throwable? = null,
 )
 

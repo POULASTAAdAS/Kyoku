@@ -6,6 +6,7 @@ import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
 import com.poulastaa.common.domain.result.toErrorResponse
 import com.poulastaa.common.network.model.ApiErrorResponse
+import com.poulastaa.common.network.model.toDomain
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
@@ -23,6 +24,7 @@ import io.ktor.util.network.UnresolvedAddressException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.enums.enumEntries
 
 enum class ApiRequestType {
     GET,
@@ -37,9 +39,8 @@ internal const val API_LOG_KEY = "ApiRequestExt"
 /**
  * Executes a Ktor request and wraps the result in [AppResult].
  *
- * [ERROR] is the endpoint-specific API error enum used to decode backend `status` values.
- * For example, auth requests should pass [ApiError.Authentication] so a backend status like
- * `PASSWORD_DOES_NOT_MATCH` maps to that auth error.
+ * [ERROR] is the endpoint-specific API error enum used to decode backend `code` values.
+ * Endpoints without custom error codes can pass [ApiError.Network].
  *
  * The returned error type is still [ApiError], not [ERROR], because every endpoint can also fail
  * with shared network errors such as no internet, serialization failure, unauthorized, or server
@@ -218,6 +219,7 @@ internal inline fun <reified ERROR> ApiErrorResponse.toApiErrorResult(
         error = toApiError<ERROR>(responseCode).toErrorResponse(
             message = resolvedMessage,
             code = responseCode,
+            type = type.toDomain(),
         )
     )
 }
@@ -236,7 +238,7 @@ internal inline fun <reified ERROR> ApiErrorResponse.toApiError(
     val responseStatus = code.toApiErrorStatus()
 
     return enumValues<ERROR>().firstOrNull { it.name == responseStatus }
-        ?: enumValues<ApiError.Network>().firstOrNull { it.name == responseStatus }
+        ?: enumEntries<ApiError.Network>().firstOrNull { it.name == responseStatus }
         ?: responseCode.toNetworkError()
 }
 

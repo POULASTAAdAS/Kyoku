@@ -5,10 +5,10 @@ import com.poulastaa.auth.domain.AuthRemoteDatasource
 import com.poulastaa.auth.domain.AuthRepository
 import com.poulastaa.auth.domain.model.DtoAuthResponse
 import com.poulastaa.common.domain.model.DtoSavedScreen
+import com.poulastaa.common.domain.model.DtoMessageResponse
 import com.poulastaa.common.domain.model.DtoUser
 import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
-import com.poulastaa.common.domain.result.EmptyResponse
 import com.poulastaa.common.domain.result.asEmptyResponse
 import com.poulastaa.common.domain.result.map
 import org.koin.core.annotation.Single
@@ -63,7 +63,7 @@ class RemoteAuthRepository(
         return response.map { it.user }
     }
 
-    override suspend fun sendForgotPasswordMail(email: String): AppResult<String, ApiError> =
+    override suspend fun sendForgotPasswordMail(email: String): AppResult<DtoMessageResponse, ApiError> =
         remote.sendForgotPasswordMail(email)
 
     override suspend fun validateForgotPasswordOtp(
@@ -74,7 +74,7 @@ class RemoteAuthRepository(
     override suspend fun resetPassword(
         password: String,
         token: String,
-    ): EmptyResponse<ApiError> = remote.resetPassword(password, token)
+    ): AppResult<DtoMessageResponse, ApiError> = remote.resetPassword(password, token)
 
     private suspend fun AppResult<DtoAuthResponse, ApiError>.saveAuthData() {
         if (this is AppResult.Success) {

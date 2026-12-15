@@ -1,5 +1,6 @@
 package com.poulastaa.common.viewmodels
 
+import com.poulastaa.common.domain.result.MessageType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -26,6 +27,12 @@ enum class SnackbarType {
     Error,
     Success,
     Info,
+}
+
+fun MessageType.toSnackbarType(): SnackbarType = when (this) {
+    MessageType.ERROR -> SnackbarType.Error
+    MessageType.SUCCESS -> SnackbarType.Success
+    MessageType.INFO -> SnackbarType.Info
 }
 
 object CommonUiStateHolder {

@@ -7,6 +7,7 @@ import com.poulastaa.common.viewmodels.BaseViewmodel
 import com.poulastaa.common.viewmodels.SnackbarAction
 import com.poulastaa.common.viewmodels.SnackbarType
 import com.poulastaa.common.viewmodels.states.UiTextFiledState
+import com.poulastaa.common.viewmodels.toSnackbarType
 import com.poulastaa.common.viewmodels.stringEmptyPlaylistLink
 import com.poulastaa.common.viewmodels.stringImportPlaylistAnyway
 import com.poulastaa.common.viewmodels.stringInvalidPlaylistLink
@@ -103,7 +104,7 @@ class ImportPlaylistViewmodel(
 
                     else -> if (handleCommonError(result.error).not()) showSnackbar(
                         result.error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message },
-                        SnackbarType.Error
+                        result.error.type.toSnackbarType()
                     )
                 }
             }

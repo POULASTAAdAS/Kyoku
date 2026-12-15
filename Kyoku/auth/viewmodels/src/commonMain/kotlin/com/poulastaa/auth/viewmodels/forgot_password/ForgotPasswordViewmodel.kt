@@ -6,8 +6,8 @@ import com.poulastaa.auth.viewmodels.utils.normalizedEmail
 import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
 import com.poulastaa.common.viewmodels.BaseViewmodel
-import com.poulastaa.common.viewmodels.SnackbarType
 import com.poulastaa.common.viewmodels.states.UiTextFiledState
+import com.poulastaa.common.viewmodels.toSnackbarType
 
 class ForgotPasswordViewmodel(
     private val repo: AuthRepository,
@@ -58,16 +58,14 @@ class ForgotPasswordViewmodel(
                         if (handleCommonError(result.error).not()) {
                             showSnackbar(
                                 result.error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message },
-                                SnackbarType.Error,
+                                result.error.type.toSnackbarType(),
                             )
                         }
                     }
 
                     is AppResult.Success -> {
                         updateState { copy(isMakingApiCall = false) }
-                        if (result.response.isNotBlank()) {
-                            showSnackbar(result.response, SnackbarType.Success)
-                        }
+                        showSnackbar(result.response)
                         onEvent(ForgotPasswordUiEvent.NavigateToOtp(email))
                     }
                 }
