@@ -54,7 +54,7 @@ fun EntitySong.toResponseSong(): ResponseSong = ResponseSong(
 fun EntitySong.toProtoSong(): ProtoResponseSong = ProtoResponseSong.newBuilder()
     .setId(requireNotNull(id))
     .setTitle(title)
-    .apply { poster?.let { setPoster(it) } }
+    .apply { this@toProtoSong.poster?.let { setPoster(it) } }
     .setReleaseYear(info?.releaseYear ?: 0)
     .apply { info?.composer?.let { setComposer(it) } }
     .setPopularity(info?.popularity ?: 0)

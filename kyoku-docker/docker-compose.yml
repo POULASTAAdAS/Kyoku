@@ -75,6 +75,7 @@ services:
     volumes:
       - ./nosql/library/1_init.js:/docker-entrypoint-initdb.d/1_init.js:ro
       - ./data/mongo/library:/data/db
+      - ./data/mongo/library-configdb:/data/configdb
     networks:
       - db-network
     restart: unless-stopped
