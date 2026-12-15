@@ -14,6 +14,7 @@ data class ErrorResponse<out E : Err>(
     val code: Int = -1,
     val message: String = "",
     val type: MessageType = MessageType.ERROR,
+    val fieldErrors: Map<String, String> = emptyMap(),
     val t: Throwable? = null,
 )
 

@@ -55,4 +55,5 @@ fun ApiError.toErrorResponse(
     message: String? = null,
     code: Int = -1,
     type: MessageType = MessageType.ERROR,
-) = ErrorResponse(this, code, message ?: this.message, type)
+    fieldErrors: Map<String, String> = emptyMap(),
+) = ErrorResponse(this, code, message ?: this.message, type, fieldErrors)

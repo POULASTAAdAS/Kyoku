@@ -220,6 +220,7 @@ internal inline fun <reified ERROR> ApiErrorResponse.toApiErrorResult(
             message = resolvedMessage,
             code = responseCode,
             type = type.toDomain(),
+            fieldErrors = errors.orEmpty(),
         )
     )
 }

@@ -136,6 +136,19 @@ class ResetPasswordViewmodel(
     }
 
     private suspend fun handleResetPasswordError(error: ErrorResponse<NetworkError>) {
+        val passwordError = error.fieldErrors["newPassword"]
+        if (passwordError != null) {
+            updateState {
+                copy(
+                    password = password.copy(isError = true, errorMessage = ""),
+                    confirmPassword = confirmPassword.copy(isError = true, errorMessage = ""),
+                    isPasswordApiError = true,
+                    passwordApiErrorMessage = passwordError,
+                )
+            }
+            return
+        }
+
         when (error.error) {
             // Token already used or invalid: the user has to request a new code.
             ApiError.Network.UNAUTHORIZED -> {

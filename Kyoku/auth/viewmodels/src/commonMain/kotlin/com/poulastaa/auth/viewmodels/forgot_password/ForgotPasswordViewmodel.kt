@@ -55,6 +55,14 @@ class ForgotPasswordViewmodel(
                 when (val result = repo.sendForgotPasswordMail(email)) {
                     is AppResult.Error -> {
                         updateState { copy(isMakingApiCall = false) }
+                        val fieldEmailError = result.error.fieldErrors["email"]
+                        if (fieldEmailError != null) {
+                            updateState {
+                                copy(email = this.email.copy(isError = true, errorMessage = fieldEmailError))
+                            }
+                            return
+                        }
+
                         if (handleCommonError(result.error).not()) {
                             showSnackbar(
                                 result.error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message },

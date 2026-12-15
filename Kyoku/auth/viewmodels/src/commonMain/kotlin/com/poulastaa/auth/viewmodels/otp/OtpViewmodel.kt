@@ -70,6 +70,12 @@ class OtpViewmodel(
     }
 
     private fun handleValidationError(error: ErrorResponse<NetworkError>) {
+        val otpError = error.fieldErrors["otp"]
+        if (otpError != null) {
+            setOtpError(message = otpError, type = error.type.toSnackbarType())
+            return
+        }
+
         if (handleCommonError(error)) return
 
         setOtpError(

@@ -18,6 +18,7 @@ import com.poulastaa.common.viewmodels.BaseViewmodel
 import com.poulastaa.common.viewmodels.SnackbarType
 import com.poulastaa.common.viewmodels.states.UiTextFiledState
 import com.poulastaa.common.viewmodels.stringVerificationMailSent
+import com.poulastaa.common.viewmodels.toSnackbarType
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import com.poulastaa.common.domain.result.Error as NetworkError
@@ -184,13 +185,27 @@ class SignUpViewmodel(
     }
 
     private fun handleSignUpError(error: ErrorResponse<NetworkError>) {
+        val emailError = error.fieldErrors["email"]
+        val usernameError = error.fieldErrors["username"]
+        val passwordError = error.fieldErrors["password"]
+
+        if (emailError != null || usernameError != null || passwordError != null) {
+            updateState {
+                copy(
+                    email = if (emailError != null) email.copy(isError = true, errorMessage = emailError) else email,
+                    username = if (usernameError != null) username.copy(isError = true, errorMessage = usernameError) else username,
+                    password = if (passwordError != null) password.copy(isError = true, errorMessage = passwordError) else password,
+                )
+            }
+            return
+        }
+
         if (handleCommonError(error)) return
 
-        setEmailError(error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message })
-    }
-
-    private fun setEmailError(message: String) = updateState {
-        copy(email = email.copy(isError = true, errorMessage = message))
+        showSnackbar(
+            error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message },
+            error.type.toSnackbarType(),
+        )
     }
 
     private companion object {
