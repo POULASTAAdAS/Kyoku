@@ -4,12 +4,14 @@ import com.poulastaa.auth.domain.AuthRemoteDatasource
 import com.poulastaa.auth.domain.model.DtoAuthResponse
 import com.poulastaa.auth.domain.model.DtoEmailAuthResponse
 import com.poulastaa.auth.network.model.AuthResponse
+import com.poulastaa.auth.network.model.ForgotPasswordRequest
 import com.poulastaa.auth.network.model.GoogleAuthRequest
 import com.poulastaa.auth.network.model.GoogleAuthResponse
 import com.poulastaa.auth.network.model.OtpValidationResponse
 import com.poulastaa.auth.network.model.ResetPasswordRequest
 import com.poulastaa.auth.network.model.SignInRequest
 import com.poulastaa.auth.network.model.SignUpRequest
+import com.poulastaa.auth.network.model.VerifyOtpRequest
 import com.poulastaa.common.domain.model.DtoMessageResponse
 import com.poulastaa.common.domain.model.DtoTokens
 import com.poulastaa.common.domain.result.ApiError
@@ -75,22 +77,22 @@ class KtorAuthDatasource(
         ).map(GoogleAuthResponse::toDto)
 
     override suspend fun sendForgotPasswordMail(email: String): AppResult<DtoMessageResponse, ApiError> =
-        client.req<Unit, ApiMessageResponse, ApiError.Network>(
+        client.req<ForgotPasswordRequest, ApiMessageResponse, ApiError.Network>(
             route = ApiEndpoints.Auth.FORGOT_PASSWORD,
-            type = ApiRequestType.GET,
-            params = listOf("email" to email),
+            type = ApiRequestType.POST,
+            body = ForgotPasswordRequest(email = email),
         ).map(ApiMessageResponse::toDto)
 
     override suspend fun validateForgotPasswordOtp(
         email: String,
         otp: String,
     ): AppResult<String, ApiError> =
-        client.req<Unit, OtpValidationResponse, ApiError.Network>(
+        client.req<VerifyOtpRequest, OtpValidationResponse, ApiError.Network>(
             route = ApiEndpoints.Auth.VALIDATE_PASSWORD_OTP,
-            type = ApiRequestType.GET,
-            params = listOf(
-                "code" to otp,
-                "email" to email,
+            type = ApiRequestType.POST,
+            body = VerifyOtpRequest(
+                email = email,
+                otp = otp,
             ),
         ).map(OtpValidationResponse::resetToken)
 
@@ -102,8 +104,8 @@ class KtorAuthDatasource(
             route = ApiEndpoints.Auth.RESET_PASSWORD,
             type = ApiRequestType.POST,
             body = ResetPasswordRequest(
-                password = password,
-                token = token,
+                resetToken = token,
+                newPassword = password,
             ),
         ).map(ApiMessageResponse::toDto)
 
