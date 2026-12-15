@@ -52,7 +52,7 @@ mirror_folder() {
     target_prefix="$2"
 
     echo "[INFO] Uploading $source_folder -> $BUCKET/$target_prefix/"
-    mc mirror --overwrite --exclude ".DS_Store" --exclude "*.part" \
+    mc mirror --overwrite --exclude ".DS_Store" --exclude "._*" --exclude "*.part" \
         "$SOURCE_DIR/$source_folder" "$ALIAS/$BUCKET/$target_prefix"
 }
 
