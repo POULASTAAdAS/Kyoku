@@ -20,7 +20,7 @@ interface ApiError : Error {
      */
     enum class Network(override val message: String) : ApiError {
         NO_INTERNET("You're offline"),
-        SERVER_ERROR("Opp's Something went wrong."),
+        SERVER_ERROR("Oops! Something went wrong."),
         NOT_FOUND("Couldn't find that"),
         SERIALISATION("Couldn't read response"),
         UNAUTHORIZED("Please sign in again"),
@@ -29,21 +29,7 @@ interface ApiError : Error {
     }
 
     /**
-     * Auth endpoint failures returned by the backend as status strings.
-     */
-    enum class Authentication(override val message: String) : ApiError {
-        EMAIL_NOT_VALID("Check your email"),
-        PASSWORD_DOES_NOT_MATCH("Wrong password"),
-        INVALID_PASSWORD("Check your password"),
-        SAME_PASSWORD("Your new password must not be same as old password."),
-        USER_NOT_FOUND("No account found"),
-        EMAIL_ALREADY_IN_USE("Email already in use, try logging in."),
-        INVALID_OTP("Incorrect code"),
-        OTP_EXPIRED("Code expired"),
-    }
-
-    /**
-     * Playlist endpoint failures returned by the backend as status strings.
+     * Playlist endpoint failures.
      */
     enum class Playlist(override val message: String) : ApiError {
         PLAYLIST_ALREADY_IMPORTED("Playlist already imported"),
@@ -68,4 +54,5 @@ interface DataError : Error {
 fun ApiError.toErrorResponse(
     message: String? = null,
     code: Int = -1,
-) = ErrorResponse(this, code, message ?: this.message)
+    type: MessageType = MessageType.ERROR,
+) = ErrorResponse(this, code, message ?: this.message, type)
