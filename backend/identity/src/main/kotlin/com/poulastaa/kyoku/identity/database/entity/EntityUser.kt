@@ -47,9 +47,6 @@ class EntityUser(
     @Column(name = "username", nullable = false, length = 320)
     var username: String = ""
 
-    @Column(name = "display_name", nullable = false, length = 320)
-    var displayName: String = ""
-
     @Column(name = "password_hash", nullable = false, length = 700)
     var passwordHash: String = ""
 

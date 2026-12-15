@@ -51,7 +51,6 @@ class DatabaseService(
         userType: UserType,
         email: String,
         username: String,
-        displayName: String,
         passwordHash: String,
         countryCode: String,
         profileUrl: String? = null,
@@ -64,7 +63,6 @@ class DatabaseService(
             this.userType = typeEntity
             this.email = email.lowercase()
             this.username = username
-            this.displayName = displayName
             this.passwordHash = passwordHash
             this.profilePicUrl = profileUrl
             this.birthDate = birthDate
@@ -85,7 +83,6 @@ class DatabaseService(
     @Transactional
     fun updateProfile(
         userId: UserId,
-        displayName: String?,
         username: String?,
         birthDate: LocalDate?,
         countryCode: String?,
@@ -93,7 +90,6 @@ class DatabaseService(
         val user = userDataSource.findById(userId).orElseThrow {
             KyokuException(ErrorCode.NOT_FOUND, "User not found.")
         }
-        displayName?.let { user.displayName = it }
         username?.let { user.username = it }
         birthDate?.let { user.birthDate = it }
         countryCode?.let { user.country = getCountry(it) }
@@ -140,7 +136,6 @@ class DatabaseService(
         userType = UserType.valueOf(this.userType.type.uppercase()),
         email = this.email,
         username = this.username,
-        displayName = this.displayName,
         passwordHash = this.passwordHash,
         profileUrl = this.profilePicUrl,
         birthDate = this.birthDate,

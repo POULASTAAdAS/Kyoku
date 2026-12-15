@@ -6,7 +6,6 @@ data class PendingSignup(
     val registrationId: String,
     val email: String,
     val username: String,
-    val displayName: String,
     val passwordHash: String,
     val countryCode: String,
     val birthDate: LocalDate? = null,

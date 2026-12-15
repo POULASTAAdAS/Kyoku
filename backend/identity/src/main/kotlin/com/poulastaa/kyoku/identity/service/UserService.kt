@@ -35,7 +35,6 @@ class UserService(
     fun updateProfile(userId: UserId, request: UpdateProfileRequest): ResponseUser {
         val updated = databaseService.updateProfile(
             userId = userId,
-            displayName = request.displayName,
             username = request.username,
             birthDate = request.birthDate,
             countryCode = request.countryCode,

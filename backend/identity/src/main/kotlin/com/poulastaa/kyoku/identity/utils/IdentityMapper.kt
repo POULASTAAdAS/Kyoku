@@ -7,7 +7,6 @@ fun DtoUser.toResponseUser(): ResponseUser = ResponseUser(
     id = id.toString(),
     email = email,
     username = username,
-    displayName = displayName,
     profileUrl = profileUrl,
     birthDate = birthDate,
     countryCode = countryCode,

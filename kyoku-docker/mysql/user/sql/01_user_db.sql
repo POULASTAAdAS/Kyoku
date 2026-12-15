@@ -25,7 +25,6 @@ CREATE TABLE
         user_type_id INT NOT NULL,
         email VARCHAR(320) NOT NULL,
         username VARCHAR(320) NOT NULL,
-        display_name VARCHAR(320) NOT NULL,
         password_hash VARCHAR(700) NOT NULL,
         profile_pic VARCHAR(700) DEFAULT NULL,
         birth_date DATE DEFAULT NULL,

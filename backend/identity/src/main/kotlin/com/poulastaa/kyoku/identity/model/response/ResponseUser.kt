@@ -6,7 +6,6 @@ data class ResponseUser(
     val id: String,
     val email: String,
     val username: String,
-    val displayName: String,
     val profileUrl: String?,
     val birthDate: LocalDate?,
     val countryCode: String,
