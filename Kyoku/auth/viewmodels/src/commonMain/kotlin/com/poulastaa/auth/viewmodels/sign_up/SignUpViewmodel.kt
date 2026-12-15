@@ -2,6 +2,7 @@ package com.poulastaa.auth.viewmodels.sign_up
 
 import com.poulastaa.auth.domain.AuthRepository
 import com.poulastaa.auth.domain.PasswordCredentialStore
+import com.poulastaa.auth.domain.model.DtoPendingVerification
 import com.poulastaa.auth.viewmodels.utils.MAX_AUTH_POLLING_COUNT
 import com.poulastaa.auth.viewmodels.utils.emailError
 import com.poulastaa.auth.viewmodels.utils.normalizedEmail
@@ -126,14 +127,14 @@ class SignUpViewmodel(
 
                     is AppResult.Success -> {
                         showSnackbar(
-                            message = stringVerificationMailSent(),
+                            message = result.response.message.ifBlank { stringVerificationMailSent() },
                             type = SnackbarType.Success,
                         )
 
                         pollVerificationStatus(
                             email = email,
                             password = password,
-                            isNewUser = result.response,
+                            pending = result.response,
                         )
                     }
                 }
@@ -150,8 +151,9 @@ class SignUpViewmodel(
     private suspend fun pollVerificationStatus(
         email: String,
         password: String,
-        isNewUser: Boolean,
+        pending: DtoPendingVerification,
     ) {
+        currentAuthPollingCount = 0
         while (true) {
             if (currentAuthPollingCount >= MAX_AUTH_POLLING_COUNT) {
                 updateState { copy(isMakingApiCall = false) }
@@ -162,9 +164,14 @@ class SignUpViewmodel(
             delay(VERIFICATION_POLL_INTERVAL_MS.milliseconds)
             currentAuthPollingCount += 1
 
-            when (val result = repo.checkVerificationStatus(email)) {
+            when (
+                val result = repo.checkVerificationStatus(
+                    registrationId = pending.registrationId,
+                    verificationNonce = pending.verificationNonce,
+                )
+            ) {
                 is AppResult.Error -> {
-                    if (result.error.error == ApiError.Network.UNAUTHORIZED) continue
+                    if (result.error.code == HTTP_CONFLICT) continue
 
                     updateState { copy(isMakingApiCall = false) }
                     handleSignUpError(result.error)
@@ -176,8 +183,7 @@ class SignUpViewmodel(
                     // New account, so there is nothing saved yet to compare against.
                     credentialStore.offerToSave(email, password, ::showSnackbar)
 
-                    if (isNewUser) onEvent(SignUpUiEvent.NavigateToImportPlaylist)
-                    else onEvent(SignUpUiEvent.NavigateToHome)
+                    onEvent(SignUpUiEvent.NavigateToImportPlaylist)
                     return
                 }
             }
@@ -210,5 +216,6 @@ class SignUpViewmodel(
 
     private companion object {
         const val VERIFICATION_POLL_INTERVAL_MS = 5_000L
+        const val HTTP_CONFLICT = 409
     }
 }

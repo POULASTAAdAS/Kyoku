@@ -2,25 +2,24 @@ package com.poulastaa.auth.network
 
 import com.poulastaa.auth.domain.AuthRemoteDatasource
 import com.poulastaa.auth.domain.model.DtoAuthResponse
-import com.poulastaa.auth.domain.model.DtoEmailAuthResponse
+import com.poulastaa.auth.domain.model.DtoPendingVerification
 import com.poulastaa.auth.network.model.AuthResponse
 import com.poulastaa.auth.network.model.ForgotPasswordRequest
 import com.poulastaa.auth.network.model.GoogleAuthRequest
-import com.poulastaa.auth.network.model.GoogleAuthResponse
 import com.poulastaa.auth.network.model.OtpValidationResponse
 import com.poulastaa.auth.network.model.ResetPasswordRequest
 import com.poulastaa.auth.network.model.SignInRequest
 import com.poulastaa.auth.network.model.SignUpRequest
+import com.poulastaa.auth.network.model.SignupPendingResponse
+import com.poulastaa.auth.network.model.VerifyEmailStateRequest
 import com.poulastaa.auth.network.model.VerifyOtpRequest
 import com.poulastaa.common.domain.model.DtoMessageResponse
-import com.poulastaa.common.domain.model.DtoTokens
 import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
 import com.poulastaa.common.domain.result.map
 import com.poulastaa.common.network.ApiEndpoints
 import com.poulastaa.common.network.ApiRequestType
 import com.poulastaa.common.network.model.ApiMessageResponse
-import com.poulastaa.common.network.model.ResponseTokens
 import com.poulastaa.common.network.req
 import com.poulastaa.platfrom.PlatformUtils
 import io.ktor.client.HttpClient
@@ -33,29 +32,32 @@ class KtorAuthDatasource(
     override suspend fun signIn(
         email: String,
         password: String,
-    ): AppResult<DtoEmailAuthResponse, ApiError> =
-        client.req<SignInRequest, AuthResponse, ApiError.Network>(
+    ): AppResult<DtoPendingVerification, ApiError> =
+        client.req<SignInRequest, SignupPendingResponse, ApiError.Network>(
             route = ApiEndpoints.Auth.SIGN_IN,
             type = ApiRequestType.POST,
             body = SignInRequest(email, password),
-        ).map(AuthResponse::toDto)
+        ).map(SignupPendingResponse::toDto)
 
-    override suspend fun checkVerificationStatus(email: String): AppResult<DtoTokens, ApiError> =
-        client.req<Unit, ResponseTokens, ApiError.Network>(
+    override suspend fun checkVerificationStatus(
+        registrationId: String,
+        verificationNonce: String,
+    ): AppResult<DtoAuthResponse, ApiError> =
+        client.req<VerifyEmailStateRequest, AuthResponse, ApiError.Network>(
             route = ApiEndpoints.Auth.CHECK_VERIFICATION_MAIL_STATE,
-            type = ApiRequestType.GET,
-            params = listOf(
-                "email" to email,
-                "type" to EMAIL_USER_TYPE,
+            type = ApiRequestType.POST,
+            body = VerifyEmailStateRequest(
+                registrationId = registrationId,
+                verificationNonce = verificationNonce,
             ),
-        ).map(ResponseTokens::toDto)
+        ).map(AuthResponse::toDto)
 
     override suspend fun signUp(
         email: String,
         username: String,
         password: String,
-    ): AppResult<DtoEmailAuthResponse, ApiError> =
-        client.req<SignUpRequest, AuthResponse, ApiError.Network>(
+    ): AppResult<DtoPendingVerification, ApiError> =
+        client.req<SignUpRequest, SignupPendingResponse, ApiError.Network>(
             route = ApiEndpoints.Auth.SIGN_UP,
             type = ApiRequestType.POST,
             body = SignUpRequest(
@@ -64,17 +66,17 @@ class KtorAuthDatasource(
                 password = password,
                 countryCode = PlatformUtils.countryCode,
             ),
-        ).map(AuthResponse::toDto)
+        ).map(SignupPendingResponse::toDto)
 
     override suspend fun googleAuth(token: String): AppResult<DtoAuthResponse, ApiError> =
-        client.req<GoogleAuthRequest, GoogleAuthResponse, ApiError.Network>(
+        client.req<GoogleAuthRequest, AuthResponse, ApiError.Network>(
             route = ApiEndpoints.Auth.GOOGLE_AUTH,
             type = ApiRequestType.POST,
             body = GoogleAuthRequest(
-                token = token,
-                code = PlatformUtils.countryCode,
+                idToken = token,
+                countryCode = PlatformUtils.countryCode,
             ),
-        ).map(GoogleAuthResponse::toDto)
+        ).map(AuthResponse::toDto)
 
     override suspend fun sendForgotPasswordMail(email: String): AppResult<DtoMessageResponse, ApiError> =
         client.req<ForgotPasswordRequest, ApiMessageResponse, ApiError.Network>(
@@ -108,8 +110,4 @@ class KtorAuthDatasource(
                 newPassword = password,
             ),
         ).map(ApiMessageResponse::toDto)
-
-    private companion object {
-        const val EMAIL_USER_TYPE = "EMAIL"
-    }
 }

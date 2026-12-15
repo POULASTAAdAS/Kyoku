@@ -1,15 +1,20 @@
 package com.poulastaa.auth.network.model
 
-import com.poulastaa.auth.domain.model.DtoEmailAuthResponse
+import com.poulastaa.auth.domain.model.DtoAuthResponse
+import com.poulastaa.common.domain.model.DtoTokens
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class AuthResponse(
+    val accessToken: String,
+    val refreshToken: String,
     val user: AuthUserResponse,
-    val isNewUser: Boolean,
 ) {
-    fun toDto() = DtoEmailAuthResponse(
-        user = user.toDto(isNewUser),
-        isNewUser = isNewUser,
+    fun toDto() = DtoAuthResponse(
+        user = user.toDto(),
+        tokens = DtoTokens(
+            accessToken = accessToken,
+            refreshToken = refreshToken,
+        ),
     )
 }

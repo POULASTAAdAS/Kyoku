@@ -4,6 +4,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class GoogleAuthRequest(
-    val token: String,
-    val code: String,
+    val idToken: String,
+    val countryCode: String,
 )
