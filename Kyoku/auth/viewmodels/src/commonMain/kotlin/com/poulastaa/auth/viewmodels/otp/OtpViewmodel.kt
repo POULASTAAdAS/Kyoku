@@ -6,6 +6,7 @@ import com.poulastaa.auth.viewmodels.utils.OTP_LENGTH
 import com.poulastaa.auth.viewmodels.utils.normalizedEmail
 import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
+import com.poulastaa.common.domain.result.ErrorResponse
 import com.poulastaa.common.viewmodels.BaseViewmodel
 import com.poulastaa.common.viewmodels.SnackbarAction
 import com.poulastaa.common.viewmodels.SnackbarType
@@ -59,7 +60,7 @@ class OtpViewmodel(
         when (val result = repo.validateForgotPasswordOtp(state.email, otp)) {
             is AppResult.Error -> {
                 updateState { copy(isMakingApiCall = false) }
-                handleValidationError(result.error.error)
+                handleValidationError(result.error)
             }
 
             is AppResult.Success -> {
@@ -79,17 +80,10 @@ class OtpViewmodel(
         }
     }
 
-    private suspend fun handleValidationError(error: NetworkError) {
+    private fun handleValidationError(error: ErrorResponse<NetworkError>) {
         if (handleCommonError(error)) return
 
-        when (error) {
-            ApiError.Authentication.INVALID_OTP -> setOtpError(stringOtpInvalidError())
-            ApiError.Authentication.OTP_EXPIRED -> setOtpError(stringOtpExpiredError())
-            ApiError.Authentication.USER_NOT_FOUND -> setOtpError(ApiError.Authentication.USER_NOT_FOUND.message)
-            ApiError.Authentication.EMAIL_NOT_VALID -> setOtpError(ApiError.Authentication.EMAIL_NOT_VALID.message)
-
-            else -> setOtpError(ApiError.Network.SOMETHING_WENT_WRONG.message)
-        }
+        setOtpError(error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message })
     }
 
     private fun setOtpError(message: String) {

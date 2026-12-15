@@ -3,6 +3,7 @@ package com.poulastaa.common.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.poulastaa.common.domain.result.ApiError
+import com.poulastaa.common.domain.result.ErrorResponse
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,14 +25,21 @@ abstract class BaseViewmodel<UI_STATE, ACTION, EVENT>(initialSate: UI_STATE) : V
         viewModelScope.launch { _event.send(event) }
     }
 
-    protected fun handleCommonError(error: AppError): Boolean = when (error) {
-        is ApiError.Network -> {
-            showSnackbar(error.message, SnackbarType.Error)
-            true
-        }
+    protected fun handleCommonError(error: ErrorResponse<AppError>): Boolean =
+        when (val err = error.error) {
+            is ApiError.Network -> {
+                val message = when {
+                    err == ApiError.Network.NO_INTERNET || err == ApiError.Network.SERIALISATION -> err.message
+                    error.code <= 0 -> err.message
+                    else -> error.message.ifBlank { err.message }
+                }
+                showSnackbar(message = message, type = SnackbarType.Error)
 
-        else -> false
-    }
+                true
+            }
+
+            else -> false
+        }
 
     protected fun showSnackbar(
         message: String,

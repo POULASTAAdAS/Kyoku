@@ -3,7 +3,6 @@ package com.poulastaa.auth.network
 import com.poulastaa.auth.domain.AuthRemoteDatasource
 import com.poulastaa.auth.domain.model.DtoAuthResponse
 import com.poulastaa.auth.domain.model.DtoEmailAuthResponse
-import com.poulastaa.auth.domain.model.DtoForgotPasswordResponse
 import com.poulastaa.auth.domain.model.DtoOtpValidationResponse
 import com.poulastaa.auth.network.model.AuthResponse
 import com.poulastaa.auth.network.model.ForgotPasswordResponse
@@ -78,12 +77,12 @@ class KtorAuthDatasource(
             ),
         ).map(GoogleAuthResponse::toDto)
 
-    override suspend fun sendForgotPasswordMail(email: String): AppResult<DtoForgotPasswordResponse, ApiError> =
+    override suspend fun sendForgotPasswordMail(email: String): AppResult<String, ApiError> =
         client.req<Unit, ForgotPasswordResponse, ApiError.Authentication>(
             route = ApiEndpoints.Auth.FORGOT_PASSWORD,
             type = ApiRequestType.GET,
             params = listOf("email" to email),
-        ).map(ForgotPasswordResponse::toDto)
+        ).map(ForgotPasswordResponse::message)
 
     override suspend fun validateForgotPasswordOtp(
         email: String,

@@ -5,22 +5,19 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class AuthUserResponse(
-    val userId: Long,
-    val status: String,
-    val email: String,
-    val username: String,
+    val id: String = "",
+    val email: String = "",
+    val username: String = "",
+    val displayName: String = "",
     val profileUrl: String? = null,
-    val type: String,
+    val birthDate: String? = null,
+    val countryCode: String = "",
 ) {
-    fun toDto(isNewUser: Boolean = status == USER_CREATED) = DtoUser(
-        userId = userId,
+    fun toDto(isNewUser: Boolean = false) = DtoUser(
+        userId = id.toLongOrNull() ?: 0L,
         username = username,
         email = email,
         profilePictureUrl = profileUrl,
         isNewUser = isNewUser,
     )
-
-    private companion object {
-        const val USER_CREATED = "USER_CREATED"
-    }
 }

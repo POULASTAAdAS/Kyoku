@@ -7,6 +7,7 @@ import com.poulastaa.auth.viewmodels.utils.normalizedPassword
 import com.poulastaa.auth.viewmodels.utils.passwordError
 import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
+import com.poulastaa.common.domain.result.ErrorResponse
 import com.poulastaa.common.viewmodels.BaseViewmodel
 import com.poulastaa.common.viewmodels.SnackbarAction
 import com.poulastaa.common.viewmodels.SnackbarType
@@ -99,7 +100,7 @@ class ResetPasswordViewmodel(
         when (val result = repo.resetPassword(password, state.token)) {
             is AppResult.Error -> {
                 updateState { copy(isMakingApiCall = false) }
-                handleResetPasswordError(result.error.error)
+                handleResetPasswordError(result.error)
             }
 
             is AppResult.Success -> {
@@ -127,8 +128,8 @@ class ResetPasswordViewmodel(
         )
     }
 
-    private suspend fun handleResetPasswordError(error: NetworkError) {
-        when (error) {
+    private suspend fun handleResetPasswordError(error: ErrorResponse<NetworkError>) {
+        when (error.error) {
             // Token already used or invalid: the user has to request a new code.
             ApiError.Network.UNAUTHORIZED -> {
                 showSnackbar(stringResetPasswordSessionExpired(), SnackbarType.Error)
@@ -144,7 +145,7 @@ class ResetPasswordViewmodel(
             }
 
             else -> if (handleCommonError(error).not()) {
-                showSnackbar(ApiError.Network.SOMETHING_WENT_WRONG.message, SnackbarType.Error)
+                showSnackbar(error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message }, SnackbarType.Error)
             }
         }
     }

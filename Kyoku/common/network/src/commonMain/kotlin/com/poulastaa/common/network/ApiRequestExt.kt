@@ -5,7 +5,7 @@ import com.poulastaa.common.domain.SharedConfig
 import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
 import com.poulastaa.common.domain.result.toErrorResponse
-import com.poulastaa.common.network.model.ApiResponse
+import com.poulastaa.common.network.model.ApiErrorResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
@@ -22,9 +22,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.util.network.UnresolvedAddressException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.decodeFromJsonElement
 import kotlin.coroutines.cancellation.CancellationException
 
 enum class ApiRequestType {
@@ -153,115 +150,110 @@ internal fun String.isValidHeaderValue(key: String): Boolean {
 internal fun String.escapeCurl() = replace("'", "'\\''")
 
 /**
- * Converts a gateway response envelope into [AppResult].
+ * Converts a backend [HttpResponse] into [AppResult].
  *
- * The gateway wraps both success and error responses as [ApiResponse]. We decode the envelope
- * using [JsonElement] first so error payloads do not have to match an endpoint success type.
+ * On 2xx responses the backend returns the payload directly (no envelope).
+ * On non-2xx responses the backend returns [ApiErrorResponse] (`code`, `message`, optional `errors`).
  */
 @PublishedApi
 internal suspend inline fun <reified Res, reified ERROR> HttpResponse.toApiResult(): AppResult<Res, ApiError> where ERROR : Enum<ERROR>, ERROR : ApiError =
-    try {
-        val apiResponse = body<ApiResponse<JsonElement>>()
-
-        if (status.value in 200..299)
-            apiResponse.toSuccessResult<Res>(status.value)
-        else apiResponse.toApiErrorResult<ERROR>(status.value)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: SerializationException) {
-        if (status.value in 200..299) {
-            AppResult.Error(
-                cause = e,
-                error = ApiError.Network.SERIALISATION.toErrorResponse(
-                    e.message,
-                    code = status.value
-                )
-            )
-        } else toNetworkErrorResult()
-    } catch (e: Exception) {
-        if (status.value in 200..299) {
-            AppResult.Error(
-                cause = e,
-                error = ApiError.Network.SERIALISATION.toErrorResponse(
-                    e.message,
-                    code = status.value
-                )
-            )
-        } else toNetworkErrorResult()
+    if (status.value in 200..299) {
+        toSuccessResult<Res>()
+    } else {
+        toErrorResult<ERROR>()
     }
 
 @PublishedApi
-internal inline fun <reified Res> ApiResponse<JsonElement>.toSuccessResult(
-    responseCode: Int,
-): AppResult<Res, ApiError> {
-    val payload = payload
-
-    if (payload == null || payload is JsonNull) {
-        return if (Res::class == Unit::class) {
-            @Suppress("UNCHECKED_CAST")
-            AppResult.Success(Unit as Res)
-        } else {
-            AppResult.Error(
-                error = ApiError.Network.SERIALISATION.toErrorResponse(
-                    message = "Response payload missing",
-                    code = resolvedCode(responseCode)
-                )
-            )
-        }
+internal suspend inline fun <reified Res> HttpResponse.toSuccessResult(): AppResult<Res, ApiError> {
+    if (Res::class == Unit::class) {
+        @Suppress("UNCHECKED_CAST")
+        return AppResult.Success(Unit as Res)
     }
 
     return try {
-        AppResult.Success(PlatformHttpClient.json.decodeFromJsonElement<Res>(payload))
+        AppResult.Success(body<Res>())
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: SerializationException) {
         AppResult.Error(
             cause = e,
             error = ApiError.Network.SERIALISATION.toErrorResponse(
-                e.message,
-                code = resolvedCode(responseCode)
+                message = e.message,
+                code = status.value,
+            )
+        )
+    } catch (e: Exception) {
+        AppResult.Error(
+            cause = e,
+            error = ApiError.Network.SERIALISATION.toErrorResponse(
+                message = e.message,
+                code = status.value,
             )
         )
     }
 }
 
 @PublishedApi
-internal inline fun <reified ERROR> ApiResponse<*>.toApiErrorResult(
+internal suspend inline fun <reified ERROR> HttpResponse.toErrorResult(): AppResult.Error<ApiError> where ERROR : Enum<ERROR>, ERROR : ApiError =
+    try {
+        val apiError = body<ApiErrorResponse>()
+        apiError.toApiErrorResult<ERROR>(status.value)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        toNetworkErrorResult()
+    }
+
+@PublishedApi
+internal inline fun <reified ERROR> ApiErrorResponse.toApiErrorResult(
     responseCode: Int,
-): AppResult.Error<ApiError> where ERROR : Enum<ERROR>, ERROR : ApiError =
-    AppResult.Error(
+): AppResult.Error<ApiError> where ERROR : Enum<ERROR>, ERROR : ApiError {
+    val resolvedMessage = errors
+        ?.values
+        ?.firstOrNull { it.isNotBlank() }
+        ?: message
+
+    return AppResult.Error(
         cause = null,
-        error = toApiError<ERROR>().toErrorResponse(
-            message = message,
-            code = resolvedCode(responseCode),
+        error = toApiError<ERROR>(responseCode).toErrorResponse(
+            message = resolvedMessage,
+            code = responseCode,
         )
     )
+}
 
 /**
- * Maps the backend `status` string to the most specific [ApiError].
+ * Maps the backend `code` string to the most specific [ApiError].
  *
  * [ERROR] is checked first so endpoint errors win over generic network errors. If the backend
- * sends a status unknown to that endpoint enum, shared [ApiError.Network] values are checked next.
+ * sends a code unknown to that endpoint enum, shared [ApiError.Network] values are checked next,
+ * falling back to HTTP status mapping.
  */
 @PublishedApi
-internal inline fun <reified ERROR> ApiResponse<*>.toApiError(): ApiError where ERROR : Enum<ERROR>, ERROR : ApiError {
-    val responseStatus = status.toApiErrorStatus()
+internal inline fun <reified ERROR> ApiErrorResponse.toApiError(
+    responseCode: Int,
+): ApiError where ERROR : Enum<ERROR>, ERROR : ApiError {
+    val responseStatus = code.toApiErrorStatus()
 
     return enumValues<ERROR>().firstOrNull { it.name == responseStatus }
         ?: enumValues<ApiError.Network>().firstOrNull { it.name == responseStatus }
-        ?: ApiError.Network.SOMETHING_WENT_WRONG
+        ?: responseCode.toNetworkError()
 }
-
-@PublishedApi
-internal fun ApiResponse<*>.resolvedCode(
-    responseCode: Int,
-) = code.takeIf { it > 0 } ?: responseCode
 
 @PublishedApi
 internal fun String.toApiErrorStatus() = when (uppercase()) {
     "NO_CONTENT" -> ApiError.Network.NOT_FOUND.name
+    "TOKEN_EXPIRED",
+    "FORBIDDEN",
+        -> ApiError.Network.UNAUTHORIZED.name
+
+    "INTERNAL_ERROR",
     "SERVICE_UNAVAILABLE",
     "INTERNAL_SERVER_ERROR",
         -> ApiError.Network.SERVER_ERROR.name
 
+    "VALIDATION_FAILED",
+    "CONFLICT",
     "INVALID_REQUEST_BODY",
     "METHOD_NOT_ALLOWED",
         -> ApiError.Network.SOMETHING_WENT_WRONG.name
@@ -270,7 +262,7 @@ internal fun String.toApiErrorStatus() = when (uppercase()) {
 }
 
 /**
- * Last-resort mapping used when the response body cannot be decoded as [ApiResponse].
+ * Last-resort mapping used when the response body cannot be decoded as [ApiErrorResponse].
  */
 @PublishedApi
 internal fun Int.toNetworkError() = when (this) {

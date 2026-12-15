@@ -4,21 +4,21 @@ data object ApiEndpoints {
     private const val API = "api"
     private const val VERSION = "v1"
 
-    private const val TYPE_AUTH = "auth"
-    private const val TYPE_PLAYLIST = "playlist"
+    private const val SERVICE_IDENTITY = "identity"
+    private const val SERVICE_LIBRARY = "library"
 
-    private const val PREFIX_AUTH = "/$API/$VERSION/$TYPE_AUTH"
-    private const val PREFIX_PLAYLIST = "/$API/$VERSION/$TYPE_PLAYLIST"
+    private const val PREFIX_AUTH = "/$API/$VERSION/$SERVICE_IDENTITY/auth"
+    private const val PREFIX_PLAYLIST = "/$API/$VERSION/$SERVICE_LIBRARY/playlists"
 
     data object Auth {
-        const val SIGN_IN = "$PREFIX_AUTH/email/login"
-        const val SIGN_UP = "$PREFIX_AUTH/email/create-account"
-        const val GOOGLE_AUTH = "$PREFIX_AUTH/google/join"
-        const val CHECK_VERIFICATION_MAIL_STATE = "$PREFIX_AUTH/email/verify-email/state"
+        const val SIGN_IN = "$PREFIX_AUTH/login"
+        const val SIGN_UP = "$PREFIX_AUTH/signup"
+        const val GOOGLE_AUTH = "$PREFIX_AUTH/google"
+        const val CHECK_VERIFICATION_MAIL_STATE = "$PREFIX_AUTH/verify-email/state"
 
-        const val FORGOT_PASSWORD = "$PREFIX_AUTH/email/forgot-password"
-        const val VALIDATE_PASSWORD_OTP = "$PREFIX_AUTH/email/forgot-password/validate"
-        const val RESET_PASSWORD = "$PREFIX_AUTH/email/reset-password"
+        const val FORGOT_PASSWORD = "$PREFIX_AUTH/forgot-password"
+        const val VALIDATE_PASSWORD_OTP = "$PREFIX_AUTH/forgot-password/verify-otp"
+        const val RESET_PASSWORD = "$PREFIX_AUTH/reset-password"
     }
 
     data object Setup {

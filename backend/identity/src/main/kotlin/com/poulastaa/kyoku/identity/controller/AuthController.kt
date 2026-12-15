@@ -36,7 +36,6 @@ class AuthController(
     private val service: AuthService,
 ) {
     // --- Public routes ---
-
     @PostMapping(Endpoints.EMAIL_SIGN_IN)
     @ResponseStatus(HttpStatus.ACCEPTED)
     fun emailLogIn(
@@ -85,7 +84,6 @@ class AuthController(
     ): MessageResponse = service.resetPassword(req)
 
     // --- Protected routes (X-User-Id injected by gateway) ---
-
     @PostMapping(Endpoints.LOGOUT)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun logout(

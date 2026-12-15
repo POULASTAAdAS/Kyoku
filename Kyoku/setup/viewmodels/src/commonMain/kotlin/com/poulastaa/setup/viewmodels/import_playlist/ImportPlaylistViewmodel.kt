@@ -101,8 +101,8 @@ class ImportPlaylistViewmodel(
                         },
                     )
 
-                    else -> if (handleCommonError(result.error.error).not()) showSnackbar(
-                        result.error.message,
+                    else -> if (handleCommonError(result.error).not()) showSnackbar(
+                        result.error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message },
                         SnackbarType.Error
                     )
                 }

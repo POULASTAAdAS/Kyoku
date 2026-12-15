@@ -1,12 +1,12 @@
 package com.poulastaa.auth.viewmodels.forgot_password
 
 import com.poulastaa.auth.domain.AuthRepository
-import com.poulastaa.auth.domain.model.DtoForgotPasswordStatus
 import com.poulastaa.auth.viewmodels.utils.emailError
 import com.poulastaa.auth.viewmodels.utils.normalizedEmail
 import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
 import com.poulastaa.common.viewmodels.BaseViewmodel
+import com.poulastaa.common.viewmodels.SnackbarType
 import com.poulastaa.common.viewmodels.states.UiTextFiledState
 
 class ForgotPasswordViewmodel(
@@ -55,30 +55,23 @@ class ForgotPasswordViewmodel(
                 when (val result = repo.sendForgotPasswordMail(email)) {
                     is AppResult.Error -> {
                         updateState { copy(isMakingApiCall = false) }
-                        if (handleCommonError(result.error.error)) return
+                        if (handleCommonError(result.error).not()) {
+                            showSnackbar(
+                                result.error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message },
+                                SnackbarType.Error,
+                            )
+                        }
                     }
 
                     is AppResult.Success -> {
-                        when (result.response.status) {
-                            DtoForgotPasswordStatus.SENT -> onEvent(
-                                ForgotPasswordUiEvent.NavigateToOtp(
-                                    email
-                                )
-                            )
-
-                            DtoForgotPasswordStatus.USER_NOT_FOUND -> setEmailError(ApiError.Authentication.USER_NOT_FOUND.message)
-                            DtoForgotPasswordStatus.INVALID_EMAIL -> setEmailError(ApiError.Authentication.EMAIL_NOT_VALID.message)
-                            DtoForgotPasswordStatus.ERROR -> setEmailError(ApiError.Network.SOMETHING_WENT_WRONG.message)
-                        }
-
                         updateState { copy(isMakingApiCall = false) }
+                        if (result.response.isNotBlank()) {
+                            showSnackbar(result.response, SnackbarType.Success)
+                        }
+                        onEvent(ForgotPasswordUiEvent.NavigateToOtp(email))
                     }
                 }
             }
         }
-    }
-
-    private fun setEmailError(message: String) = updateState {
-        copy(email = email.copy(isError = true, errorMessage = message))
     }
 }

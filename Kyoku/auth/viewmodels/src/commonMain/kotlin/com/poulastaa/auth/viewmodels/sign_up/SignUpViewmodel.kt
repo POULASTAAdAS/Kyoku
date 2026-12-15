@@ -13,6 +13,7 @@ import com.poulastaa.auth.viewmodels.utils.usernameError
 import com.poulastaa.auth.viewmodels.utils.usernameInputError
 import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
+import com.poulastaa.common.domain.result.ErrorResponse
 import com.poulastaa.common.viewmodels.BaseViewmodel
 import com.poulastaa.common.viewmodels.SnackbarType
 import com.poulastaa.common.viewmodels.states.UiTextFiledState
@@ -70,7 +71,7 @@ class SignUpViewmodel(
                 when (val result = repo.googleAuth(action.token)) {
                     is AppResult.Error -> {
                         updateState { copy(isGoogleAuthInProgress = false) }
-                        handleSignUpError(result.error.error)
+                        handleSignUpError(result.error)
                     }
 
                     is AppResult.Success -> {
@@ -119,7 +120,7 @@ class SignUpViewmodel(
                 when (val result = repo.signUp(email, username, password)) {
                     is AppResult.Error -> {
                         updateState { copy(isMakingApiCall = false) }
-                        handleSignUpError(result.error.error)
+                        handleSignUpError(result.error)
                     }
 
                     is AppResult.Success -> {
@@ -165,7 +166,7 @@ class SignUpViewmodel(
                     if (result.error.error == ApiError.Network.UNAUTHORIZED) continue
 
                     updateState { copy(isMakingApiCall = false) }
-                    handleSignUpError(result.error.error)
+                    handleSignUpError(result.error)
                     return
                 }
 
@@ -182,16 +183,16 @@ class SignUpViewmodel(
         }
     }
 
-    private fun handleSignUpError(error: NetworkError) {
+    private fun handleSignUpError(error: ErrorResponse<NetworkError>) {
         if (handleCommonError(error)) return
 
-        when (error) {
+        when (error.error) {
             ApiError.Authentication.EMAIL_ALREADY_IN_USE -> setEmailError(ApiError.Authentication.EMAIL_ALREADY_IN_USE.message)
             ApiError.Authentication.USER_NOT_FOUND -> setEmailError(ApiError.Authentication.USER_NOT_FOUND.message)
             ApiError.Authentication.EMAIL_NOT_VALID -> setEmailError(ApiError.Authentication.EMAIL_NOT_VALID.message)
             ApiError.Authentication.INVALID_PASSWORD -> setPasswordError(ApiError.Authentication.INVALID_PASSWORD.message)
             ApiError.Authentication.PASSWORD_DOES_NOT_MATCH -> setPasswordError(ApiError.Authentication.PASSWORD_DOES_NOT_MATCH.message)
-            else -> setEmailError(ApiError.Network.SOMETHING_WENT_WRONG.message)
+            else -> setEmailError(error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message })
         }
     }
 

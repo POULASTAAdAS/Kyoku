@@ -3,15 +3,15 @@ package com.poulastaa.common.network.model
 import kotlinx.serialization.Serializable
 
 /**
- * Generic API envelope returned by the gateway.
+ * Error response body returned by the backend on non-2xx responses.
  *
- * [status] is the backend response status, [payload] carries endpoint-specific data on success,
- * and [message]/[code] provide the shared error metadata used by the network layer.
+ * [code] is the backend `ErrorCode` name (e.g. `UNAUTHORIZED`, `VALIDATION_FAILED`),
+ * [message] is a human-readable error message, and [errors] optionally carries field-level
+ * validation errors.
  */
 @Serializable
-data class ApiResponse<out PAYLOAD>(
-    val status: String,
-    val payload: PAYLOAD? = null,
+data class ApiErrorResponse(
+    val code: String,
     val message: String? = null,
-    val code: Int = -1,
+    val errors: Map<String, String>? = null,
 )

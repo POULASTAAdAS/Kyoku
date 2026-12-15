@@ -11,6 +11,7 @@ import com.poulastaa.auth.viewmodels.utils.offerToSave
 import com.poulastaa.auth.viewmodels.utils.passwordError
 import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
+import com.poulastaa.common.domain.result.ErrorResponse
 import com.poulastaa.common.viewmodels.BaseViewmodel
 import com.poulastaa.common.viewmodels.SnackbarType
 import com.poulastaa.common.viewmodels.states.UiTextFiledState
@@ -77,7 +78,7 @@ class SignInViewmodel(
                 when (val result = repo.signIn(email, password)) {
                     is AppResult.Error -> {
                         updateState { copy(isMakingApiCall = false) }
-                        handleSignInError(result.error.error)
+                        handleSignInError(result.error)
                     }
 
                     is AppResult.Success -> {
@@ -114,7 +115,7 @@ class SignInViewmodel(
                 when (val result = repo.googleAuth(action.token)) {
                     is AppResult.Error -> {
                         updateState { copy(isGoogleAuthInProgress = false) }
-                        handleSignInError(result.error.error)
+                        handleSignInError(result.error)
                     }
 
                     is AppResult.Success -> {
@@ -152,7 +153,7 @@ class SignInViewmodel(
                     if (result.error.error == ApiError.Network.UNAUTHORIZED) continue
 
                     updateState { copy(isMakingApiCall = false) }
-                    handleSignInError(result.error.error)
+                    handleSignInError(result.error)
                     return
                 }
 
@@ -203,24 +204,14 @@ class SignInViewmodel(
         credentialStore.offerToSave(email, password, ::showSnackbar)
     }
 
-    private fun handleSignInError(error: NetworkError) {
+    private fun handleSignInError(error: ErrorResponse<NetworkError>) {
         if (handleCommonError(error)) return
 
-        when (error) {
-            ApiError.Authentication.PASSWORD_DOES_NOT_MATCH -> setPasswordError(ApiError.Authentication.PASSWORD_DOES_NOT_MATCH.message)
-            ApiError.Authentication.USER_NOT_FOUND -> setEmailError(ApiError.Authentication.USER_NOT_FOUND.message)
-            ApiError.Authentication.EMAIL_NOT_VALID -> setEmailError(ApiError.Authentication.EMAIL_NOT_VALID.message)
-            ApiError.Authentication.INVALID_PASSWORD -> setPasswordError(ApiError.Authentication.INVALID_PASSWORD.message)
-            else -> setEmailError(ApiError.Network.SOMETHING_WENT_WRONG.message)
-        }
+        setEmailError(error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message })
     }
 
     private fun setEmailError(message: String) = updateState {
         copy(email = email.copy(isError = true, errorMessage = message))
-    }
-
-    private fun setPasswordError(message: String) = updateState {
-        copy(password = password.copy(isError = true, errorMessage = message))
     }
 
     private companion object {
