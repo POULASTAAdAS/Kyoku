@@ -6,6 +6,7 @@ import com.poulastaa.common.response.KyokuException
 import com.poulastaa.common.response.MessageResponse
 import com.poulastaa.common.response.MessageType
 import com.poulastaa.kyoku.identity.config.IdentityProperties
+import com.poulastaa.kyoku.identity.model.EmailVerificationStatus
 import com.poulastaa.kyoku.identity.model.dto.DtoUser
 import com.poulastaa.kyoku.identity.model.dto.NotificationPayload
 import com.poulastaa.kyoku.identity.model.dto.NotificationType
@@ -174,13 +175,22 @@ class AuthService(
      * - Atomically consumes the email link token (GETDEL), creates the User row in MySQL,
      *   and marks the pending signup as verified so the originating device can claim its session.
      */
-    fun verifyEmail(token: String): MessageResponse {
+    fun verifyEmail(token: String): EmailVerificationStatus {
         val tokenHash = jwtService.sha256Hex(token)
         val registrationId = cacheService.consumeVerifyEmailToken(tokenHash)
-            ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Verification link is invalid or has expired.")
+            ?: return if (cacheService.isVerifyEmailTokenUsed(tokenHash)) EmailVerificationStatus.TOKEN_ALREADY_USED
+            else EmailVerificationStatus.TOKEN_EXPIRED
+
+
+        cacheService.markVerifyEmailTokenUsed(tokenHash, properties.verifyEmail.ttlMinutes)
 
         val pending = cacheService.getPendingSignup(registrationId)
-            ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Signup session has expired.")
+            ?: return EmailVerificationStatus.TOKEN_EXPIRED
+
+        if (pending.isLogin &&
+            !databaseService.existsByEmailAndType(pending.email, UserType.EMAIL)
+        ) return EmailVerificationStatus.USER_NOT_FOUND
+
 
         if (!pending.isLogin &&
             !databaseService.existsByEmailAndType(pending.email, UserType.EMAIL)
@@ -205,7 +215,8 @@ class AuthService(
             pending = pending.copy(verified = true),
             ttlMinutes = properties.verifyEmail.ttlMinutes
         )
-        return MessageResponse("Email verified successfully.")
+
+        return EmailVerificationStatus.VALID
     }
 
     /**
@@ -407,7 +418,10 @@ class AuthService(
     fun resetPassword(request: ResetPasswordRequest): MessageResponse {
         val tokenHash = jwtService.sha256Hex(request.resetToken)
         val userId = cacheService.consumePasswordResetToken(tokenHash)
-            ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Password reset session has expired. Please request a new code.")
+            ?: throw KyokuException(
+                ErrorCode.UNAUTHORIZED,
+                "Password reset session has expired. Please request a new code."
+            )
 
         val user = databaseService.findUserById(userId)
             ?: throw KyokuException(ErrorCode.NOT_FOUND, "No account found")

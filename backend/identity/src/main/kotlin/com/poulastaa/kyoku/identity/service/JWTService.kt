@@ -74,8 +74,10 @@ class JWTService(
         return digest.joinToString("") { "%02x".format(it) }
     }
 
-    fun refreshTokenExpiry(): Instant =
-        Instant.now().plus(properties.jwt.refreshTokenTtlDays, ChronoUnit.DAYS)
+    fun refreshTokenExpiry(): Instant = Instant.now().plus(
+        properties.jwt.refreshTokenTtlDays,
+        ChronoUnit.DAYS
+    )
 
     fun getJwks(): Map<String, Any> = publicJwkSet
 

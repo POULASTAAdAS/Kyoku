@@ -2,6 +2,8 @@ package com.poulastaa.kyoku.identity.controller
 
 import com.poulastaa.common.response.ErrorCode
 import com.poulastaa.common.response.KyokuException
+import com.poulastaa.kyoku.identity.config.IdentityProperties
+import com.poulastaa.kyoku.identity.model.EmailVerificationStatus
 import com.poulastaa.kyoku.identity.model.Endpoints
 import com.poulastaa.kyoku.identity.model.request.ChangePasswordRequest
 import com.poulastaa.kyoku.identity.model.request.EmailSignIn
@@ -22,6 +24,7 @@ import com.poulastaa.kyoku.identity.service.AuthService
 import com.poulastaa.kyoku.identity.utils.UserId
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -29,11 +32,13 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import java.net.URI
 import java.util.UUID
 
 @RestController
 class AuthController(
     private val service: AuthService,
+    private val properties: IdentityProperties,
 ) {
     // --- Public routes ---
     @PostMapping(Endpoints.EMAIL_SIGN_IN)
@@ -51,7 +56,19 @@ class AuthController(
     @GetMapping(Endpoints.VERIFY_EMAIL)
     fun verifyEmail(
         @RequestParam token: String,
-    ): MessageResponse = service.verifyEmail(token)
+    ): ResponseEntity<Void> {
+        val fileName = when (service.verifyEmail(token)) {
+            EmailVerificationStatus.VALID -> "EmailVerificationSuccess.html"
+            EmailVerificationStatus.TOKEN_ALREADY_USED -> "LinkAlreadyUsed.html"
+            EmailVerificationStatus.TOKEN_EXPIRED -> "LinkExpired.html"
+            EmailVerificationStatus.USER_NOT_FOUND -> "UserNotFound.html"
+        }
+
+        val staticBaseUrl = "${properties.minio.publicBaseUrl.removeSuffix("/")}/static"
+        return ResponseEntity.status(HttpStatus.TEMPORARY_REDIRECT)
+            .location(URI.create("$staticBaseUrl/$fileName"))
+            .build()
+    }
 
     @PostMapping(Endpoints.VERIFY_EMAIL_STATE)
     fun checkVerificationStatus(

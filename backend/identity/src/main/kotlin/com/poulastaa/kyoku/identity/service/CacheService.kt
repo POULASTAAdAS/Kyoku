@@ -47,6 +47,17 @@ class CacheService(
     fun consumeVerifyEmailToken(verifyTokenHash: String): String? =
         redisTemplate.opsForValue().getAndDelete(CacheKeys.verifyEmailToken(verifyTokenHash))
 
+    fun markVerifyEmailTokenUsed(verifyTokenHash: String, ttlMinutes: Long) {
+        redisTemplate.opsForValue().set(
+            CacheKeys.verifyEmailUsedToken(verifyTokenHash),
+            "1",
+            Duration.ofMinutes(ttlMinutes),
+        )
+    }
+
+    fun isVerifyEmailTokenUsed(verifyTokenHash: String): Boolean =
+        redisTemplate.hasKey(CacheKeys.verifyEmailUsedToken(verifyTokenHash))
+
     fun consumePendingSignup(registrationId: String): PendingSignup? {
         val raw = redisTemplate.opsForValue().getAndDelete(CacheKeys.pendingSignup(registrationId)) ?: return null
         return objectMapper.readValue(raw, PendingSignup::class.java)

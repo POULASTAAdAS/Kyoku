@@ -26,7 +26,7 @@ Tunnel details: `cloudflare-tunnel.md`.
 | `artistCover/<Artist>/<Artist>_N.webp` | `/artist/<Artist>/<Artist>_N.webp`           |
 | `genreCover/<Genre>/<Genre>_N.webp`    | `/genre/<Genre>/<Genre>_N.webp`              |
 | `songCover/<Song>.webp`                | `/poster/<Song>.webp`                        |
-| `file/src/main/resources/static/<file>` (repo) | `/static/<file>` (`.html`, `logo_*.png`) |
+| `backend/identity/src/main/resources/static/<file>` (repo) | `/static/<file>` (`.html`, `logo_*.png`) |
 
 The DB stores the full URL of the lowest numbered image per artist / genre (`_1` is missing for some).
 
@@ -99,12 +99,12 @@ curl -s -o /dev/null -w "%{http_code}\n" "http://localhost:1080/cdn/"           
 
 ### 3b. Upload static pages and logos
 
-The auth HTML pages and logos live in the repo at `file/src/main/resources/static/` and go to `cdn/static/`
+The auth HTML pages and logos live in the repo at `backend/identity/src/main/resources/static/` and go to `cdn/static/`
 (flat, same file names). Run from the repo root, with `kyoku-docker/.env` loaded:
 
 ```bash
 set -a; source kyoku-docker/.env; set +a
-docker run --rm --network host -v "$PWD/file/src/main/resources/static:/src:ro" \
+docker run --rm --network host -v "$PWD/backend/identity/src/main/resources/static:/src:ro" \
   -e U="$MINIO_FILE_ROOT_USER" -e PW="$MINIO_FILE_ROOT_PASSWORD" \
   --entrypoint /bin/sh cgr.dev/chainguard/minio-client:latest-dev -c '
     mc alias set k http://localhost:1080 "$U" "$PW" >/dev/null
