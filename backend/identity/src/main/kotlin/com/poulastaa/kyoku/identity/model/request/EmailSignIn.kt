@@ -5,11 +5,11 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 
 data class EmailSignIn(
-    @field:NotBlank
-    @field:Email
+    @field:NotBlank(message = "Check your email")
+    @field:Email(message = "Check your email")
     val email: String,
 
-    @field:NotBlank
-    @field:Size(min = 8, max = 128)
+    @field:NotBlank(message = "Check your password")
+    @field:Size(min = 8, max = 128, message = "Check your password")
     val password: String,
 )

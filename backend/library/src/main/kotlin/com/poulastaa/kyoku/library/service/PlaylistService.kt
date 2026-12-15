@@ -2,6 +2,7 @@ package com.poulastaa.kyoku.library.service
 
 import com.poulastaa.common.response.ErrorCode
 import com.poulastaa.common.response.KyokuException
+import com.poulastaa.common.response.MessageType
 import com.poulastaa.kyoku.library.database.document.DocumentPlaylist
 import com.poulastaa.kyoku.library.database.repository.PlaylistDataSource
 import com.poulastaa.kyoku.library.model.request.CreatePlaylistRequest
@@ -24,30 +25,29 @@ class PlaylistService(
     fun importPlaylist(userId: UserId, request: ImportPlaylistRequest): ResponseFullPlaylist {
         val existing = playlistDataSource.findByUserIdAndSpotifyPlaylistId(userId, request.spotifyPlaylistId)
         if (existing != null && !request.force) {
-            val songs = catalogClient.getSongsByIds(userId, existing.songIds)
-            return ResponseFullPlaylist(
-                playlist = existing.toResponsePlaylist(),
-                songs = songs,
-            )
+            throw KyokuException(ErrorCode.CONFLICT, "Playlist already imported", MessageType.INFO)
         }
 
         val spotifyPlaylist = spotifyClient.getPlaylist(request.spotifyPlaylistId)
-        val matchedSongIds = catalogClient.matchSongs(userId, spotifyPlaylist.tracks)
+        if (spotifyPlaylist.tracks.isEmpty()) {
+            throw KyokuException(ErrorCode.NOT_FOUND, "Spotify playlist is empty")
+        }
 
-        val toSave = if (existing != null) {
-            existing.copy(
-                name = spotifyPlaylist.name ?: existing.name,
-                songIds = matchedSongIds,
-            )
-        } else {
-            DocumentPlaylist(
+        val matchedSongIds = catalogClient.matchSongs(userId, spotifyPlaylist.tracks)
+        if (matchedSongIds.isEmpty()) {
+            throw KyokuException(ErrorCode.NOT_FOUND, "No matching songs found")
+        }
+
+        val toSave = existing?.copy(
+            name = spotifyPlaylist.name ?: existing.name,
+            songIds = matchedSongIds,
+        ) ?: DocumentPlaylist(
                 userId = userId,
                 name = spotifyPlaylist.name ?: "Imported Playlist",
                 isPublic = false,
                 songIds = matchedSongIds,
                 spotifyPlaylistId = request.spotifyPlaylistId,
             )
-        }
 
         val saved = playlistDataSource.save(toSave)
         cacheService.evictUserPlaylists(userId)

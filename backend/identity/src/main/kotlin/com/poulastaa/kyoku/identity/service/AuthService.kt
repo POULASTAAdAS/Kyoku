@@ -56,13 +56,13 @@ class AuthService(
      */
     fun processEmailSignIn(request: EmailSignIn): SignupPendingResponse {
         val user = databaseService.findUserByEmailAndType(request.email, UserType.EMAIL)
-            ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Invalid email or password.")
+            ?: throw KyokuException(ErrorCode.NOT_FOUND, "No account found")
 
         if (!passwordEncoder.matches(
                 request.password,
                 user.passwordHash
             )
-        ) throw KyokuException(ErrorCode.UNAUTHORIZED, "Invalid email or password.")
+        ) throw KyokuException(ErrorCode.UNAUTHORIZED, "Wrong password")
 
         val registrationId = UUID.randomUUID().toString()
         val verificationNonce = jwtService.generateOpaqueToken()
@@ -73,7 +73,6 @@ class AuthService(
             registrationId = registrationId,
             email = user.email,
             username = user.username,
-            displayName = user.displayName,
             passwordHash = user.passwordHash,
             countryCode = user.countryCode,
             birthDate = user.birthDate,
@@ -117,7 +116,7 @@ class AuthService(
                 request.email,
                 UserType.EMAIL
             )
-        ) throw KyokuException(ErrorCode.CONFLICT, "An account with this email already exists.")
+        ) throw KyokuException(ErrorCode.CONFLICT, "Email already in use, try logging in.")
 
         val registrationId = UUID.randomUUID().toString()
         val verificationNonce = jwtService.generateOpaqueToken()
@@ -128,7 +127,6 @@ class AuthService(
             registrationId = registrationId,
             email = request.email.lowercase(),
             username = request.username,
-            displayName = request.displayName,
             passwordHash = passwordEncoder.encode(request.password),
             countryCode = request.countryCode,
             birthDate = request.birthDate,
@@ -178,7 +176,6 @@ class AuthService(
             userType = UserType.EMAIL,
             email = pending.email,
             username = pending.username,
-            displayName = pending.displayName,
             passwordHash = pending.passwordHash,
             countryCode = pending.countryCode,
             birthDate = pending.birthDate,
@@ -243,7 +240,7 @@ class AuthService(
 
         val email = payload.email.lowercase()
         val googleSub = payload.subject
-        val displayName = (payload["name"] as? String)?.takeIf { it.isNotBlank() } ?: email.substringBefore("@")
+        val username = (payload["name"] as? String)?.takeIf { it.isNotBlank() } ?: email.substringBefore("@")
         val pictureUrl = payload["picture"] as? String
 
         val existing = databaseService.findUserByEmailAndType(email, UserType.GOOGLE)
@@ -266,8 +263,7 @@ class AuthService(
             databaseService.createUser(
                 userType = UserType.GOOGLE,
                 email = email,
-                username = displayName,
-                displayName = displayName,
+                username = username,
                 passwordHash = passwordEncoder.encode(googleSub),
                 countryCode = request.countryCode,
                 profileUrl = pictureUrl,
@@ -329,48 +325,49 @@ class AuthService(
 
     fun forgotPassword(request: ForgotPasswordRequest): MessageResponse {
         val user = databaseService.findUserByEmailAndType(request.email, UserType.EMAIL)
-        if (user != null) {
-            val otp = "%06d".format(secureRandom.nextInt(1_000_000))
-            val otpHash = jwtService.sha256Hex(otp)
-            // Store before publish so OTP is immediately valid when email arrives
-            cacheService.saveForgotPasswordOtp(user.email, otpHash, properties.otp.ttlMinutes)
-            notificationService.publish(
-                NotificationPayload(
-                    type = NotificationType.FORGOT_PASSWORD_OTP,
-                    email = user.email,
-                    username = user.username,
-                    code = otp,
-                )
+            ?: throw KyokuException(ErrorCode.NOT_FOUND, "No account found")
+
+        val otp = "%06d".format(secureRandom.nextInt(1_000_000))
+        val otpHash = jwtService.sha256Hex(otp)
+        // Store before publish so OTP is immediately valid when email arrives
+        cacheService.saveForgotPasswordOtp(user.email, otpHash, properties.otp.ttlMinutes)
+        notificationService.publish(
+            NotificationPayload(
+                type = NotificationType.FORGOT_PASSWORD_OTP,
+                email = user.email,
+                username = user.username,
+                code = otp,
             )
-        }
+        )
+
         return MessageResponse(
-            message = "If an account exists for that email, a verification code has been sent.",
-            type = MessageType.INFO,
+            message = "Verification code sent to your email.",
+            type = MessageType.SUCCESS,
         )
     }
 
     fun verifyForgotPasswordOtp(request: VerifyOtpRequest): VerifyOtpResponse {
+        val user = databaseService.findUserByEmailAndType(
+            request.email,
+            UserType.EMAIL
+        ) ?: throw KyokuException(ErrorCode.NOT_FOUND, "No account found")
+
         val storedHash = cacheService.getForgotPasswordOtpHash(request.email)
-            ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Verification code is invalid or has expired.")
+            ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Code expired")
 
         val attempts = cacheService.incrementOtpAttempts(request.email)
         if (attempts > properties.otp.maxAttempts) {
             cacheService.clearForgotPasswordOtp(request.email)
-            throw KyokuException(ErrorCode.RATE_LIMITED, "Too many failed attempts. Please request a new code.")
+            throw KyokuException(ErrorCode.RATE_LIMITED, "Too many requests. Please try again later.")
         }
 
         val providedHash = jwtService.sha256Hex(request.otp)
         if (!constantTimeEquals(providedHash, storedHash)) throw KyokuException(
             ErrorCode.UNAUTHORIZED,
-            "Invalid verification code."
+            "Incorrect code"
         )
 
-
         cacheService.clearForgotPasswordOtp(request.email)
-        val user = databaseService.findUserByEmailAndType(
-            request.email,
-            UserType.EMAIL
-        ) ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Account not found.")
 
         val rawResetToken = jwtService.generateOpaqueToken()
         cacheService.savePasswordResetToken(
@@ -385,7 +382,17 @@ class AuthService(
     fun resetPassword(request: ResetPasswordRequest): MessageResponse {
         val tokenHash = jwtService.sha256Hex(request.resetToken)
         val userId = cacheService.consumePasswordResetToken(tokenHash)
-            ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Password reset token is invalid or has expired.")
+            ?: throw KyokuException(ErrorCode.UNAUTHORIZED, "Password reset session has expired. Please request a new code.")
+
+        val user = databaseService.findUserById(userId)
+            ?: throw KyokuException(ErrorCode.NOT_FOUND, "No account found")
+
+        if (passwordEncoder.matches(request.newPassword, user.passwordHash)) {
+            throw KyokuException(
+                ErrorCode.VALIDATION_FAILED,
+                "Your new password must not be same as old password."
+            )
+        }
 
         databaseService.updatePassword(userId, passwordEncoder.encode(request.newPassword))
         databaseService.revokeAllRefreshTokens(userId)
@@ -396,7 +403,7 @@ class AuthService(
 
     fun changePassword(userId: UserId, request: ChangePasswordRequest): MessageResponse {
         val user = databaseService.findUserById(userId)
-            ?: throw KyokuException(ErrorCode.NOT_FOUND, "User not found.")
+            ?: throw KyokuException(ErrorCode.NOT_FOUND, "No account found")
 
         if (user.userType != UserType.EMAIL) throw KyokuException(
             ErrorCode.FORBIDDEN,
@@ -409,9 +416,15 @@ class AuthService(
             )
         ) throw KyokuException(
             ErrorCode.UNAUTHORIZED,
-            "Current password is incorrect."
+            "Wrong password"
         )
 
+        if (passwordEncoder.matches(request.newPassword, user.passwordHash)) {
+            throw KyokuException(
+                ErrorCode.VALIDATION_FAILED,
+                "Your new password must not be same as old password."
+            )
+        }
 
         databaseService.updatePassword(userId, passwordEncoder.encode(request.newPassword))
         databaseService.revokeAllRefreshTokens(userId)

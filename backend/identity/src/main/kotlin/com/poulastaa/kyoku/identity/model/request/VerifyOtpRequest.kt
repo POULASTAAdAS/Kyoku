@@ -5,11 +5,11 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 
 data class VerifyOtpRequest(
-    @field:NotBlank
-    @field:Email
+    @field:NotBlank(message = "Check your email")
+    @field:Email(message = "Check your email")
     val email: String,
 
-    @field:NotBlank
-    @field:Size(min = 6, max = 6)
+    @field:NotBlank(message = "Incorrect code")
+    @field:Size(min = 6, max = 6, message = "Incorrect code")
     val otp: String,
 )
