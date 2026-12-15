@@ -136,27 +136,9 @@ class ResetPasswordViewmodel(
                 onEvent(ResetPasswordUiEvent.NavigateToForgotPassword)
             }
 
-            ApiError.Authentication.SAME_PASSWORD -> setPasswordApiError(ApiError.Authentication.SAME_PASSWORD.message)
-            ApiError.Authentication.INVALID_PASSWORD -> setPasswordApiError(ApiError.Authentication.INVALID_PASSWORD.message)
-
-            ApiError.Authentication.USER_NOT_FOUND -> {
-                showSnackbar(ApiError.Authentication.USER_NOT_FOUND.message, SnackbarType.Error)
-                onEvent(ResetPasswordUiEvent.NavigateToForgotPassword)
-            }
-
             else -> if (handleCommonError(error).not()) {
                 showSnackbar(error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message }, SnackbarType.Error)
             }
         }
-    }
-
-    // Message is shown in place of the screen subtext, so the fields only get the error outline.
-    private fun setPasswordApiError(message: String) = updateState {
-        copy(
-            password = password.copy(isError = true, errorMessage = ""),
-            confirmPassword = confirmPassword.copy(isError = true, errorMessage = ""),
-            isPasswordApiError = true,
-            passwordApiErrorMessage = message,
-        )
     }
 }

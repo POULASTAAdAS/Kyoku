@@ -4,7 +4,6 @@ import com.poulastaa.auth.domain.AuthLocalDatasource
 import com.poulastaa.auth.domain.AuthRemoteDatasource
 import com.poulastaa.auth.domain.AuthRepository
 import com.poulastaa.auth.domain.model.DtoAuthResponse
-import com.poulastaa.auth.domain.model.DtoOtpValidationResponse
 import com.poulastaa.common.domain.model.DtoSavedScreen
 import com.poulastaa.common.domain.model.DtoUser
 import com.poulastaa.common.domain.result.ApiError
@@ -70,7 +69,7 @@ class RemoteAuthRepository(
     override suspend fun validateForgotPasswordOtp(
         email: String,
         otp: String,
-    ): AppResult<DtoOtpValidationResponse, ApiError> = remote.validateForgotPasswordOtp(email, otp)
+    ): AppResult<String, ApiError> = remote.validateForgotPasswordOtp(email, otp)
 
     override suspend fun resetPassword(
         password: String,

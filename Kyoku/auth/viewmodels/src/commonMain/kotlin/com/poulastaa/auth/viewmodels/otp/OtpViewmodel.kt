@@ -1,7 +1,6 @@
 package com.poulastaa.auth.viewmodels.otp
 
 import com.poulastaa.auth.domain.AuthRepository
-import com.poulastaa.auth.domain.model.DtoOtpValidationStatus
 import com.poulastaa.auth.viewmodels.utils.OTP_LENGTH
 import com.poulastaa.auth.viewmodels.utils.normalizedEmail
 import com.poulastaa.common.domain.result.ApiError
@@ -12,8 +11,6 @@ import com.poulastaa.common.viewmodels.SnackbarAction
 import com.poulastaa.common.viewmodels.SnackbarType
 import com.poulastaa.common.viewmodels.states.UiTextFiledState
 import com.poulastaa.common.viewmodels.stringOk
-import com.poulastaa.common.viewmodels.stringOtpExpiredError
-import com.poulastaa.common.viewmodels.stringOtpInvalidError
 import com.poulastaa.common.viewmodels.stringOtpLeaveMessage
 import com.poulastaa.common.viewmodels.stringOtpLengthError
 import com.poulastaa.common.viewmodels.stringOtpVerificationSuccess
@@ -65,17 +62,8 @@ class OtpViewmodel(
 
             is AppResult.Success -> {
                 updateState { copy(isMakingApiCall = false) }
-
-                when (result.response.status) {
-                    DtoOtpValidationStatus.VALID -> {
-                        showSnackbar(stringOtpVerificationSuccess(), SnackbarType.Success)
-                        onEvent(OtpUiEvent.NavigateToResetPassword(result.response.token, state.email))
-                    }
-                    DtoOtpValidationStatus.INVALID_CODE -> setOtpError(stringOtpInvalidError())
-                    DtoOtpValidationStatus.EXPIRED -> setOtpError(stringOtpExpiredError())
-                    DtoOtpValidationStatus.USER_NOT_FOUND -> setOtpError(ApiError.Authentication.USER_NOT_FOUND.message)
-                    DtoOtpValidationStatus.INVALID_EMAIL -> setOtpError(ApiError.Authentication.EMAIL_NOT_VALID.message)
-                }
+                showSnackbar(stringOtpVerificationSuccess(), SnackbarType.Success)
+                onEvent(OtpUiEvent.NavigateToResetPassword(result.response, state.email))
             }
         }
     }

@@ -186,22 +186,11 @@ class SignUpViewmodel(
     private fun handleSignUpError(error: ErrorResponse<NetworkError>) {
         if (handleCommonError(error)) return
 
-        when (error.error) {
-            ApiError.Authentication.EMAIL_ALREADY_IN_USE -> setEmailError(ApiError.Authentication.EMAIL_ALREADY_IN_USE.message)
-            ApiError.Authentication.USER_NOT_FOUND -> setEmailError(ApiError.Authentication.USER_NOT_FOUND.message)
-            ApiError.Authentication.EMAIL_NOT_VALID -> setEmailError(ApiError.Authentication.EMAIL_NOT_VALID.message)
-            ApiError.Authentication.INVALID_PASSWORD -> setPasswordError(ApiError.Authentication.INVALID_PASSWORD.message)
-            ApiError.Authentication.PASSWORD_DOES_NOT_MATCH -> setPasswordError(ApiError.Authentication.PASSWORD_DOES_NOT_MATCH.message)
-            else -> setEmailError(error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message })
-        }
+        setEmailError(error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message })
     }
 
     private fun setEmailError(message: String) = updateState {
         copy(email = email.copy(isError = true, errorMessage = message))
-    }
-
-    private fun setPasswordError(message: String) = updateState {
-        copy(password = password.copy(isError = true, errorMessage = message))
     }
 
     private companion object {
