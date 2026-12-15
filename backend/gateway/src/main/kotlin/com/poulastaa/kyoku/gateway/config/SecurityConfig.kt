@@ -12,6 +12,7 @@ import org.springframework.http.MediaType
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity
 import org.springframework.security.config.web.server.ServerHttpSecurity
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm
 import org.springframework.security.oauth2.jwt.JwtClaimValidator
 import org.springframework.security.oauth2.jwt.JwtValidators
 import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder
@@ -62,7 +63,9 @@ class SecurityConfig {
         @Value("\${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}") jwkSetUri: String,
         properties: GatewayProperties,
     ): ReactiveJwtDecoder {
-        val decoder = NimbusReactiveJwtDecoder.withJwkSetUri(jwkSetUri).build()
+        val decoder = NimbusReactiveJwtDecoder.withJwkSetUri(jwkSetUri)
+            .jwsAlgorithm(SignatureAlgorithm.ES256)
+            .build()
         val withIssuer = JwtValidators.createDefaultWithIssuer(properties.jwt.issuer)
         val withAudience = JwtClaimValidator<List<String>>("aud") { aud ->
             aud != null && aud.contains(properties.jwt.audience)
