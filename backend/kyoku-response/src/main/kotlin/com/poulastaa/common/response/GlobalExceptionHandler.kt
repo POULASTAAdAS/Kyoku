@@ -22,6 +22,7 @@ class GlobalExceptionHandler {
             ApiError(
                 code = ex.errorCode.name,
                 message = ex.message,
+                type = ex.type,
                 errors = ex.fieldErrors?.takeIf { it.isNotEmpty() },
             )
         )

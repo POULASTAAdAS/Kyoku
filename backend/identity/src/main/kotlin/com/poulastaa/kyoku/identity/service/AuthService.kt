@@ -3,6 +3,8 @@ package com.poulastaa.kyoku.identity.service
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier
 import com.poulastaa.common.response.ErrorCode
 import com.poulastaa.common.response.KyokuException
+import com.poulastaa.common.response.MessageResponse
+import com.poulastaa.common.response.MessageType
 import com.poulastaa.kyoku.identity.config.IdentityProperties
 import com.poulastaa.kyoku.identity.model.dto.DtoUser
 import com.poulastaa.kyoku.identity.model.dto.NotificationPayload
@@ -21,7 +23,6 @@ import com.poulastaa.kyoku.identity.model.request.ResetPasswordRequest
 import com.poulastaa.kyoku.identity.model.request.VerifyEmailStateRequest
 import com.poulastaa.kyoku.identity.model.request.VerifyOtpRequest
 import com.poulastaa.kyoku.identity.model.response.AuthResponse
-import com.poulastaa.kyoku.identity.model.response.MessageResponse
 import com.poulastaa.kyoku.identity.model.response.ResponseToken
 import com.poulastaa.kyoku.identity.model.response.SignupPendingResponse
 import com.poulastaa.kyoku.identity.model.response.VerifyOtpResponse
@@ -214,7 +215,7 @@ class AuthService(
         }
 
         if (!pending.verified) {
-            throw KyokuException(ErrorCode.CONFLICT, "Email verification is still pending.")
+            throw KyokuException(ErrorCode.CONFLICT, "Email verification is still pending.", MessageType.INFO)
         }
 
         // Atomic single-use redemption via GETDEL
@@ -342,7 +343,10 @@ class AuthService(
                 )
             )
         }
-        return MessageResponse("If an account exists for that email, a verification code has been sent.")
+        return MessageResponse(
+            message = "If an account exists for that email, a verification code has been sent.",
+            type = MessageType.INFO,
+        )
     }
 
     fun verifyForgotPasswordOtp(request: VerifyOtpRequest): VerifyOtpResponse {

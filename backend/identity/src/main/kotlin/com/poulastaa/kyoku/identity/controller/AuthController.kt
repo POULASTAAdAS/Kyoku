@@ -14,7 +14,7 @@ import com.poulastaa.kyoku.identity.model.request.ResetPasswordRequest
 import com.poulastaa.kyoku.identity.model.request.VerifyEmailStateRequest
 import com.poulastaa.kyoku.identity.model.request.VerifyOtpRequest
 import com.poulastaa.kyoku.identity.model.response.AuthResponse
-import com.poulastaa.kyoku.identity.model.response.MessageResponse
+import com.poulastaa.common.response.MessageResponse
 import com.poulastaa.kyoku.identity.model.response.ResponseToken
 import com.poulastaa.kyoku.identity.model.response.SignupPendingResponse
 import com.poulastaa.kyoku.identity.model.response.VerifyOtpResponse
