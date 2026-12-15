@@ -1,13 +1,19 @@
 package com.poulastaa.common.response.logging
 
 import jakarta.servlet.FilterChain
+import jakarta.servlet.ReadListener
+import jakarta.servlet.ServletInputStream
 import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletRequestWrapper
 import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.LoggerFactory
 import org.springframework.core.Ordered
 import org.springframework.web.filter.OncePerRequestFilter
-import org.springframework.web.util.ContentCachingRequestWrapper
+import org.springframework.web.servlet.HandlerMapping
 import org.springframework.web.util.ContentCachingResponseWrapper
+import java.io.BufferedReader
+import java.io.ByteArrayInputStream
+import java.io.InputStreamReader
 
 class ServletRequestResponseLoggingFilter(
     private val properties: KyokuLoggingProperties,
@@ -22,41 +28,54 @@ class ServletRequestResponseLoggingFilter(
         response: HttpServletResponse,
         filterChain: FilterChain,
     ) {
-        val wrappedRequest = request as? ContentCachingRequestWrapper
-            ?: ContentCachingRequestWrapper(request, properties.maxBodyBytes)
+        val cachedRequest = CachedBodyHttpServletRequest(request)
         val wrappedResponse = response as? ContentCachingResponseWrapper
             ?: ContentCachingResponseWrapper(response)
 
+        val fullUrl = buildFullUrl(cachedRequest)
+        val reqHeaders = extractRequestHeaders(cachedRequest)
+        val reqBody = HttpLogFormatter.decodeBody(
+            cachedRequest.cachedBody,
+            cachedRequest.contentType,
+            properties.maxBodyBytes,
+        )
+
+        log.info(
+            HttpLogFormatter.formatRequest(
+                method = cachedRequest.method,
+                url = fullUrl,
+                requestHeaders = reqHeaders,
+                requestBody = reqBody,
+                redactSecrets = properties.redactSecrets,
+            )
+        )
+
         val startNs = System.nanoTime()
         try {
-            filterChain.doFilter(wrappedRequest, wrappedResponse)
+            filterChain.doFilter(cachedRequest, wrappedResponse)
         } finally {
             val durationMs = (System.nanoTime() - startNs) / 1_000_000
-            val fullUrl = buildFullUrl(wrappedRequest)
-            val reqHeaders = extractRequestHeaders(wrappedRequest)
-            val resHeaders = extractResponseHeaders(wrappedResponse)
-            val reqBody = HttpLogFormatter.decodeBody(
-                wrappedRequest.contentAsByteArray,
-                wrappedRequest.contentType,
-                properties.maxBodyBytes,
-            )
             val resBody = HttpLogFormatter.decodeBody(
                 wrappedResponse.contentAsByteArray,
                 wrappedResponse.contentType,
                 properties.maxBodyBytes,
             )
+            val handlerLocation = HandlerLocationResolver.resolve(
+                cachedRequest.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE),
+            )
+            if (handlerLocation != null && !wrappedResponse.isCommitted) {
+                wrappedResponse.setHeader(HttpLogFormatter.HANDLER_HEADER, handlerLocation)
+            }
 
             log.info(
-                HttpLogFormatter.formatExchange(
-                    method = wrappedRequest.method,
+                HttpLogFormatter.formatResponse(
+                    method = cachedRequest.method,
                     url = fullUrl,
-                    requestHeaders = reqHeaders,
-                    requestBody = reqBody,
                     status = wrappedResponse.status,
-                    responseHeaders = resHeaders,
                     responseBody = resBody,
                     durationMs = durationMs,
                     redactSecrets = properties.redactSecrets,
+                    handlerLocation = handlerLocation,
                 )
             )
             wrappedResponse.copyBodyToResponse()
@@ -84,11 +103,24 @@ class ServletRequestResponseLoggingFilter(
         return map
     }
 
-    private fun extractResponseHeaders(response: HttpServletResponse): Map<String, List<String>> {
-        val map = LinkedHashMap<String, List<String>>()
-        for (name in response.headerNames) {
-            map[name] = response.getHeaders(name).toList()
+    private class CachedBodyHttpServletRequest(
+        request: HttpServletRequest,
+    ) : HttpServletRequestWrapper(request) {
+
+        val cachedBody: ByteArray = request.inputStream.readAllBytes()
+
+        override fun getInputStream(): ServletInputStream {
+            val bais = ByteArrayInputStream(cachedBody)
+            return object : ServletInputStream() {
+                override fun read(): Int = bais.read()
+                override fun read(b: ByteArray, off: Int, len: Int): Int = bais.read(b, off, len)
+                override fun isFinished(): Boolean = bais.available() == 0
+                override fun isReady(): Boolean = true
+                override fun setReadListener(readListener: ReadListener?) = Unit
+            }
         }
-        return map
+
+        override fun getReader(): BufferedReader =
+            BufferedReader(InputStreamReader(inputStream, characterEncoding ?: Charsets.UTF_8.name()))
     }
 }

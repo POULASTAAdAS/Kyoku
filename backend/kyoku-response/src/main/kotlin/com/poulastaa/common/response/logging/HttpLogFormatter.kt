@@ -25,41 +25,42 @@ internal object HttpLogFormatter {
         "x-api-key",
     )
 
-    fun formatExchange(
+    const val HANDLER_HEADER = "X-Kyoku-Handler"
+
+    fun formatRequest(
         method: String,
         url: String,
         requestHeaders: Map<String, List<String>>,
         requestBody: String?,
-        status: Int,
-        responseHeaders: Map<String, List<String>>,
-        responseBody: String?,
-        durationMs: Long,
         redactSecrets: Boolean,
     ): String {
         val displayUrl = if (redactSecrets) redactUrl(url) else url
         val sanitizedReqHeaders = sanitizeHeaders(requestHeaders, redactSecrets)
-        val sanitizedResHeaders = sanitizeHeaders(responseHeaders, redactSecrets)
         val curl = toCurl(method, displayUrl, sanitizedReqHeaders, requestBody)
 
         return buildString {
             appendLine()
             appendLine("--> $method $displayUrl")
             appendLine("CURL: $curl")
-            if (sanitizedReqHeaders.isNotEmpty()) {
-                appendLine("REQ HEADERS:")
-                sanitizedReqHeaders.forEach { (k, vals) ->
-                    vals.forEach { v -> appendLine("  $k: $v") }
-                }
-            }
-            if (!requestBody.isNullOrBlank()) {
-                appendLine("REQ BODY: $requestBody")
-            }
+        }.trimEnd()
+    }
+
+    fun formatResponse(
+        method: String,
+        url: String,
+        status: Int,
+        responseBody: String?,
+        durationMs: Long,
+        redactSecrets: Boolean,
+        handlerLocation: String? = null,
+    ): String {
+        val displayUrl = if (redactSecrets) redactUrl(url) else url
+
+        return buildString {
+            appendLine()
             appendLine("<-- $status $method $displayUrl (${durationMs}ms)")
-            if (sanitizedResHeaders.isNotEmpty()) {
-                appendLine("RES HEADERS:")
-                sanitizedResHeaders.forEach { (k, vals) ->
-                    vals.forEach { v -> appendLine("  $k: $v") }
-                }
+            if (!handlerLocation.isNullOrBlank()) {
+                appendLine("HANDLER: $handlerLocation")
             }
             if (!responseBody.isNullOrBlank()) {
                 appendLine("RES BODY: $responseBody")
