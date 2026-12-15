@@ -8,7 +8,6 @@ data class AuthUserResponse(
     val id: String = "",
     val email: String = "",
     val username: String = "",
-    val displayName: String = "",
     val profileUrl: String? = null,
     val birthDate: String? = null,
     val countryCode: String = "",
