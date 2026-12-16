@@ -7,13 +7,13 @@ import com.poulastaa.common.viewmodels.BaseViewmodel
 import com.poulastaa.common.viewmodels.SnackbarAction
 import com.poulastaa.common.viewmodels.SnackbarType
 import com.poulastaa.common.viewmodels.states.UiTextFiledState
-import com.poulastaa.common.viewmodels.toSnackbarType
 import com.poulastaa.common.viewmodels.stringEmptyPlaylistLink
 import com.poulastaa.common.viewmodels.stringImportPlaylistAnyway
 import com.poulastaa.common.viewmodels.stringInvalidPlaylistLink
 import com.poulastaa.common.viewmodels.stringPlaylistAlreadyImported
 import com.poulastaa.common.viewmodels.stringPlaylistImported
 import com.poulastaa.common.viewmodels.stringPlaylistNotFound
+import com.poulastaa.common.viewmodels.toSnackbarType
 import com.poulastaa.setup.domain.SetupRepository
 import com.poulastaa.setup.viewmodels.utils.normalizedLink
 import com.poulastaa.setup.viewmodels.utils.spotifyPlaylistIdOrNull
@@ -53,17 +53,63 @@ class ImportPlaylistViewmodel(
                 copy(link = UiTextFiledState(value = action.link))
             }
 
-            is ImportPlaylistUiAction.OnPlaylistToggle -> updateState {
-                copy(
-                    playlists = playlists.map {
-                        if (it.id == action.playlistId) it.copy(isExpanded = !it.isExpanded)
-                        else it
-                    }
-                )
+            is ImportPlaylistUiAction.OnPlaylistToggle -> {
+                val target =
+                    _uiState.value.playlists.firstOrNull { it.id == action.playlistId } ?: return
+                val willExpand = !target.isExpanded
+                val shouldLoadTracks =
+                    willExpand && target.tracks.isEmpty() && !target.isLoadingTracks
+
+                updateState {
+                    copy(
+                        playlists = playlists.map {
+                            if (it.id == action.playlistId) it.copy(
+                                isExpanded = willExpand,
+                                isLoadingTracks = if (shouldLoadTracks) true else it.isLoadingTracks,
+                            ) else it
+                        }
+                    )
+                }
+
+                if (shouldLoadTracks) loadPlaylistTracks(action.playlistId)
             }
 
             ImportPlaylistUiAction.OnImportClick -> importPlaylist(force = false)
             ImportPlaylistUiAction.OnForceImportClick -> importPlaylist(force = true)
+        }
+    }
+
+    private fun loadPlaylistTracks(playlistId: String) {
+        viewModelScope.launch {
+            when (val result = repo.getPlaylist(playlistId)) {
+                is AppResult.Error -> {
+                    updateState {
+                        copy(
+                            playlists = playlists.map {
+                                if (it.id == playlistId) it.copy(isLoadingTracks = false)
+                                else it
+                            }
+                        )
+                    }
+
+                    if (handleCommonError(result.error).not()) showSnackbar(
+                        result.error.message.ifBlank { ApiError.Network.SOMETHING_WENT_WRONG.message },
+                        result.error.type.toSnackbarType(),
+                    )
+                }
+
+                is AppResult.Success -> {
+                    val loaded = result.response.toUiPlaylist()
+                    updateState {
+                        copy(
+                            playlists = playlists.map {
+                                if (it.id == playlistId) loaded.copy(isExpanded = it.isExpanded)
+                                else it
+                            }
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -94,9 +140,9 @@ class ImportPlaylistViewmodel(
                         SnackbarType.Error
                     )
 
-                    ApiError.Playlist.PLAYLIST_ALREADY_IMPORTED -> showSnackbar(
-                        message = stringPlaylistAlreadyImported(),
-                        type = SnackbarType.Info,
+                    ApiError.Network.CONFLICT -> showSnackbar(
+                        message = result.error.message.ifBlank { stringPlaylistAlreadyImported() },
+                        type = result.error.type.toSnackbarType(),
                         action = SnackbarAction(label = stringImportPlaylistAnyway()) {
                             onAction(ImportPlaylistUiAction.OnForceImportClick)
                         },

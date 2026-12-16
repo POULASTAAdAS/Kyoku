@@ -6,28 +6,21 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class PlaylistResponse(
-    val playlistId: Long,
+    val id: String,
     val name: String,
-    val popularity: Long = 0,
-    val status: PlaylistVisibilityResponse = PlaylistVisibilityResponse.PUBLIC,
+    val description: String? = null,
+    val coverImage: String? = null,
+    val isPublic: Boolean = true,
     val spotifyPlaylistId: String? = null,
+    val trackCount: Int = 0,
+    val createdAt: String? = null,
+    val updatedAt: String? = null,
 ) {
     fun toDto() = DtoPlaylist(
-        id = playlistId,
+        id = id,
         name = name,
-        popularity = popularity,
-        visibility = status.toDto(),
+        popularity = trackCount.toLong(),
+        visibility = if (isPublic) DtoPlaylistVisibility.PUBLIC else DtoPlaylistVisibility.PRIVATE,
         spotifyPlaylistId = spotifyPlaylistId,
     )
-}
-
-@Serializable
-enum class PlaylistVisibilityResponse {
-    PUBLIC,
-    PRIVATE;
-
-    fun toDto() = when (this) {
-        PUBLIC -> DtoPlaylistVisibility.PUBLIC
-        PRIVATE -> DtoPlaylistVisibility.PRIVATE
-    }
 }

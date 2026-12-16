@@ -11,4 +11,5 @@ interface SetupRepository {
      */
     suspend fun importPlaylist(spotifyPlaylistId: String, force: Boolean): AppResult<DtoFullPlaylist, ApiError>
     suspend fun getSavedPlaylists(): AppResult<List<DtoFullPlaylist>, DataError>
+    suspend fun getPlaylist(playlistId: String): AppResult<DtoFullPlaylist, ApiError>
 }

@@ -256,7 +256,6 @@ internal fun String.toApiErrorStatus() = when (uppercase()) {
         -> ApiError.Network.SERVER_ERROR.name
 
     "VALIDATION_FAILED",
-    "CONFLICT",
     "INVALID_REQUEST_BODY",
     "METHOD_NOT_ALLOWED",
         -> ApiError.Network.SOMETHING_WENT_WRONG.name
@@ -271,6 +270,7 @@ internal fun String.toApiErrorStatus() = when (uppercase()) {
 internal fun Int.toNetworkError() = when (this) {
     401 -> ApiError.Network.UNAUTHORIZED
     404 -> ApiError.Network.NOT_FOUND
+    409 -> ApiError.Network.CONFLICT
     429 -> ApiError.Network.RATE_LIMITED
     in 500..599 -> ApiError.Network.SERVER_ERROR
     else -> ApiError.Network.SOMETHING_WENT_WRONG

@@ -3,6 +3,9 @@ package com.poulastaa.setup.ui.import_spotify_playlist.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -386,7 +389,7 @@ internal fun LazyListScope.importPlaylistItems(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = stringTracksCount(playlist.tracks.size),
+                            text = stringTracksCount(playlist.trackCount),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
                                 alpha = 0.7f
@@ -422,6 +425,15 @@ internal fun LazyListScope.importPlaylistItems(
                     }
                 }
 
+                val arrowRotation by animateFloatAsState(
+                    targetValue = if (playlist.isExpanded) 90f else -90f,
+                    animationSpec = tween(
+                        durationMillis = 300,
+                        easing = FastOutSlowInEasing,
+                    ),
+                    label = "playlist_arrow_rotation",
+                )
+
                 IconButton(
                     onClick = {
                         viewmodel.onAction(ImportPlaylistUiAction.OnPlaylistToggle(playlist.id))
@@ -433,7 +445,7 @@ internal fun LazyListScope.importPlaylistItems(
                 ) {
                     Box(
                         Modifier
-                            .rotate(if (playlist.isExpanded) 270f else 90f)
+                            .rotate(arrowRotation)
                             .padding(end = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -472,7 +484,17 @@ internal fun LazyListScope.importPlaylistItems(
 
                     ColumnSpacer(MaterialTheme.dimens.spacing.small)
 
-                    playlist.tracks.forEach { song ->
+                    if (playlist.isLoadingTracks) {
+                        val shimmerCount = playlist.trackCount
+                            .takeIf { it > 0 }
+                            ?.coerceAtMost(LOADING_TRACK_COUNT)
+                            ?: LOADING_TRACK_COUNT
+
+                        repeat(shimmerCount) {
+                            LoadingTrackItem()
+                            ColumnSpacer(MaterialTheme.dimens.spacing.small)
+                        }
+                    } else playlist.tracks.forEach { song ->
                         Row(
                             modifier = Modifier.fillMaxWidth()
                                 .padding(horizontal = MaterialTheme.dimens.spacing.large)
@@ -598,6 +620,7 @@ internal fun ImportPlaylistContinueButton(
 }
 
 private const val LOADING_PLAYLIST_COUNT = 4
+private const val LOADING_TRACK_COUNT = 4
 private val SNACKBAR_BUTTON_GAP = 8.dp
 private const val IMPORTING_PLAYLIST_KEY = "importing_playlist"
 
@@ -637,6 +660,46 @@ private fun LoadingPlaylistItem(modifier: Modifier = Modifier) {
             Box(
                 Modifier.fillMaxWidth(0.3f)
                     .height(10.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .shimmerEffect()
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoadingTrackItem(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth()
+            .padding(horizontal = MaterialTheme.dimens.spacing.large)
+            .height(48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.fillMaxHeight()
+                .aspectRatio(1f)
+                .clip(MaterialTheme.shapes.medium)
+                .shimmerEffect()
+        )
+
+        RowSpacer(MaterialTheme.dimens.spacing.small)
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                Modifier.fillMaxWidth(0.55f)
+                    .height(12.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .shimmerEffect()
+            )
+
+            ColumnSpacer(MaterialTheme.dimens.spacing.extraSmall)
+
+            Box(
+                Modifier.fillMaxWidth(0.35f)
+                    .height(9.dp)
                     .clip(MaterialTheme.shapes.small)
                     .shimmerEffect()
             )

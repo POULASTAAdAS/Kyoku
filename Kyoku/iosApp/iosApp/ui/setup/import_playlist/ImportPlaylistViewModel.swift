@@ -33,7 +33,7 @@ where
 
     // MARK: - Toggles
 
-    func onPlaylistToggle(_ playlistId: Int64) {
+    func onPlaylistToggle(_ playlistId: String) {
         onAction(ImportPlaylistUiActionOnPlaylistToggle(playlistId: playlistId))
     }
 

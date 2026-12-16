@@ -24,7 +24,7 @@ import androidx.room.Index
     indices = [Index("playlistId"), Index("songId")],
 )
 data class PlaylistSongEntity(
-    val playlistId: Long,
+    val playlistId: String,
     val songId: Long,
     val position: Int,
     val addedAt: Long,

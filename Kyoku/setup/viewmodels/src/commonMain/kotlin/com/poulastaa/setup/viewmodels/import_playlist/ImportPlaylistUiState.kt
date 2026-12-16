@@ -26,12 +26,14 @@ data class UiDuration(
 @Stable
 @Immutable
 data class UiPlaylist(
-    val id: Long,
+    val id: String,
     val title: String,
+    val trackCount: Int = 0,
     val totalDuration: UiDuration? = null,
     val posters: List<String>,
     val tracks: List<UiImportPlaylistTrack>,
     val isExpanded: Boolean = false,
+    val isLoadingTracks: Boolean = false,
 )
 
 @Stable

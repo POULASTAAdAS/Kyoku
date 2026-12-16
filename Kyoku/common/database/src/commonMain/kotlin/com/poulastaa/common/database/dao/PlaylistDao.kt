@@ -19,25 +19,25 @@ abstract class PlaylistDao {
     abstract suspend fun upsertPlaylistSongs(links: List<PlaylistSongEntity>)
 
     @Query("DELETE FROM playlist_song WHERE playlistId = :playlistId")
-    abstract suspend fun deletePlaylistSongs(playlistId: Long)
+    abstract suspend fun deletePlaylistSongs(playlistId: String)
 
     @Query("DELETE FROM playlist_song WHERE playlistId = :playlistId AND songId = :songId")
-    abstract suspend fun removeSong(playlistId: Long, songId: Long)
+    abstract suspend fun removeSong(playlistId: String, songId: Long)
 
     @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM playlist_song WHERE playlistId = :playlistId")
-    abstract suspend fun getNextPosition(playlistId: Long): Int
+    abstract suspend fun getNextPosition(playlistId: String): Int
 
     @Query("UPDATE playlist SET name = :name WHERE id = :playlistId")
-    abstract suspend fun rename(playlistId: Long, name: String)
+    abstract suspend fun rename(playlistId: String, name: String)
 
     @Query("UPDATE playlist SET visibility = :visibility WHERE id = :playlistId")
-    abstract suspend fun updateVisibility(playlistId: Long, visibility: PlaylistVisibilityEntity)
+    abstract suspend fun updateVisibility(playlistId: String, visibility: PlaylistVisibilityEntity)
 
     @Query("DELETE FROM playlist WHERE id = :playlistId")
-    abstract suspend fun deletePlaylist(playlistId: Long)
+    abstract suspend fun deletePlaylist(playlistId: String)
 
     @Query("DELETE FROM playlist WHERE id NOT IN (:playlistIds)")
-    abstract suspend fun deletePlaylistsNotIn(playlistIds: List<Long>)
+    abstract suspend fun deletePlaylistsNotIn(playlistIds: List<String>)
 
     @Query("DELETE FROM playlist")
     abstract suspend fun deleteAllPlaylists()
@@ -60,10 +60,10 @@ abstract class PlaylistDao {
         ORDER BY playlist_song.position
         """
     )
-    abstract suspend fun getPlaylistSongs(playlistId: Long): List<SongWithRelations>
+    abstract suspend fun getPlaylistSongs(playlistId: String): List<SongWithRelations>
 
     @Query("SELECT * FROM playlist WHERE id = :playlistId")
-    abstract fun observePlaylist(playlistId: Long): Flow<PlaylistEntity?>
+    abstract fun observePlaylist(playlistId: String): Flow<PlaylistEntity?>
 
     @Transaction
     @Query(
@@ -74,7 +74,7 @@ abstract class PlaylistDao {
         ORDER BY playlist_song.position
         """
     )
-    abstract fun observePlaylistSongs(playlistId: Long): Flow<List<SongWithRelations>>
+    abstract fun observePlaylistSongs(playlistId: String): Flow<List<SongWithRelations>>
 
     /** Replaces the playlist row and its song order. Songs must already be stored via [SongDao]. */
     @Transaction
@@ -106,11 +106,14 @@ abstract class PlaylistDao {
         if (playlists.isEmpty()) deleteAllPlaylists()
         else deletePlaylistsNotIn(playlists.map { it.first.id })
 
-        playlists.forEach { (playlist, songIds) -> replacePlaylist(playlist, songIds, addedAt) }
+        playlists.forEach { (playlist, songIds) ->
+            if (songIds.isEmpty()) upsertPlaylist(playlist)
+            else replacePlaylist(playlist, songIds, addedAt)
+        }
     }
 
     @Transaction
-    open suspend fun addSong(playlistId: Long, songId: Long, addedAt: Long) {
+    open suspend fun addSong(playlistId: String, songId: Long, addedAt: Long) {
         upsertPlaylistSongs(
             listOf(
                 PlaylistSongEntity(
@@ -124,7 +127,7 @@ abstract class PlaylistDao {
     }
 
     @Transaction
-    open suspend fun reorder(playlistId: Long, songIds: List<Long>, addedAt: Long) {
+    open suspend fun reorder(playlistId: String, songIds: List<Long>, addedAt: Long) {
         deletePlaylistSongs(playlistId)
         upsertPlaylistSongs(
             songIds.distinct().mapIndexed { index, songId ->

@@ -4,6 +4,7 @@ import com.poulastaa.common.domain.model.DtoFullPlaylist
 import com.poulastaa.common.domain.result.ApiError
 import com.poulastaa.common.domain.result.AppResult
 import com.poulastaa.common.domain.result.DataError
+import com.poulastaa.common.domain.result.MessageType
 import com.poulastaa.common.domain.result.toErrorResponse
 import com.poulastaa.setup.domain.SetupLocalDatasource
 import com.poulastaa.setup.domain.SetupRemoteDatasource
@@ -23,7 +24,10 @@ class RemoteSetupRepository(
         if (!force) {
             val isImported = local.isSpotifyPlaylistImported(spotifyPlaylistId)
             if (isImported is AppResult.Success && isImported.response) return AppResult.Error(
-                error = ApiError.Playlist.PLAYLIST_ALREADY_IMPORTED.toErrorResponse()
+                error = ApiError.Network.CONFLICT.toErrorResponse(
+                    message = "",
+                    type = MessageType.INFO,
+                )
             )
         }
 
@@ -42,5 +46,12 @@ class RemoteSetupRepository(
         if (result is AppResult.Success) local.replacePlaylists(result.response)
 
         return local.getPlaylists()
+    }
+
+    override suspend fun getPlaylist(playlistId: String): AppResult<DtoFullPlaylist, ApiError> {
+        val result = remote.getPlaylist(playlistId)
+        if (result is AppResult.Success) local.savePlaylist(result.response)
+
+        return result
     }
 }

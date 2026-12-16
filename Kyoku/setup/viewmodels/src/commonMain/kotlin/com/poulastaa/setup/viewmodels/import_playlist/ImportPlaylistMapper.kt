@@ -8,7 +8,8 @@ private const val MAX_PLAYLIST_POSTERS = 4
 internal fun DtoFullPlaylist.toUiPlaylist() = UiPlaylist(
     id = playlist.id,
     title = playlist.name,
-    posters = songs.mapNotNull { it.poster }.take(MAX_PLAYLIST_POSTERS),
+    trackCount = songs.size.takeIf { it > 0 } ?: playlist.popularity.toInt(),
+    posters = songs.mapNotNull { it.poster?.takeIf(String::isNotBlank) }.take(MAX_PLAYLIST_POSTERS),
     tracks = songs.map { it.toUiImportPlaylistTrack() },
 )
 

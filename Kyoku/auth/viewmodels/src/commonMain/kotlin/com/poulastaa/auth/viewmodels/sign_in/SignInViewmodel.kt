@@ -123,8 +123,8 @@ class SignInViewmodel(
                     is AppResult.Success -> {
                         updateState { copy(isGoogleAuthInProgress = false) }
 
-                        if (result.response.isNewUser) onEvent(SignInUiEvent.NavigateToImportPlaylist)
-                        else onEvent(SignInUiEvent.NavigateToHome)
+                        // TODO: remove temporary override once backend returns onboarding/setup state; route to Home for existing users.
+                        onEvent(SignInUiEvent.NavigateToImportPlaylist)
                     }
                 }
             }
@@ -169,8 +169,8 @@ class SignInViewmodel(
                     updateState { copy(isMakingApiCall = false) }
                     offerToSaveCredential(email, password)
 
-                    if (result.response.isNewUser) onEvent(SignInUiEvent.NavigateToImportPlaylist)
-                    else onEvent(SignInUiEvent.NavigateToHome)
+                    // TODO: remove temporary override once backend returns onboarding/setup state; route to Home for existing users.
+                    onEvent(SignInUiEvent.NavigateToImportPlaylist)
                     return
                 }
             }

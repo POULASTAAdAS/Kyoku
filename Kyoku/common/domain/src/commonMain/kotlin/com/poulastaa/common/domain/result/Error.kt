@@ -22,17 +22,11 @@ interface ApiError : Error {
         NO_INTERNET("You're offline"),
         SERVER_ERROR("Oops! Something went wrong."),
         NOT_FOUND("Couldn't find that"),
+        CONFLICT("Already exists"),
         SERIALISATION("Couldn't read response"),
         UNAUTHORIZED("Please sign in again"),
         RATE_LIMITED("Too many requests. Please try again later."),
         SOMETHING_WENT_WRONG("Something went wrong."),
-    }
-
-    /**
-     * Playlist endpoint failures.
-     */
-    enum class Playlist(override val message: String) : ApiError {
-        PLAYLIST_ALREADY_IMPORTED("Playlist already imported"),
     }
 }
 

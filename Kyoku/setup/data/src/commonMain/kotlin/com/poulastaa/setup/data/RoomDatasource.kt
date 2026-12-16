@@ -27,7 +27,7 @@ class RoomDatasource(
 
     override suspend fun savePlaylist(
         playlist: DtoFullPlaylist,
-        spotifyPlaylistId: String,
+        spotifyPlaylistId: String?,
     ): EmptyResponse<DataError> = safeDbCall {
         songDao.upsertFullSongs(playlist.songs.map { it.toBundle() })
         playlistDao.replacePlaylist(

@@ -10,7 +10,7 @@ import com.poulastaa.common.network.req
 import com.poulastaa.setup.domain.SetupRemoteDatasource
 import com.poulastaa.setup.network.model.FullPlaylistResponse
 import com.poulastaa.setup.network.model.ImportPlaylistRequest
-import com.poulastaa.setup.network.model.UserPlaylistsResponse
+import com.poulastaa.setup.network.model.PlaylistResponse
 import io.ktor.client.HttpClient
 import org.koin.core.annotation.Single
 
@@ -22,15 +22,28 @@ class KtorSetupDatasource(
         spotifyPlaylistId: String,
         force: Boolean,
     ): AppResult<DtoFullPlaylist, ApiError> =
-        client.req<ImportPlaylistRequest, FullPlaylistResponse, ApiError.Playlist>(
+        client.req<ImportPlaylistRequest, FullPlaylistResponse, ApiError.Network>(
             route = ApiEndpoints.Setup.IMPORT_PLAYLIST,
             type = ApiRequestType.POST,
             body = ImportPlaylistRequest(spotifyPlaylistId, force),
         ).map(FullPlaylistResponse::toDto)
 
     override suspend fun getPlaylists(): AppResult<List<DtoFullPlaylist>, ApiError> =
-        client.req<Unit, UserPlaylistsResponse, ApiError.Playlist>(
+        client.req<Unit, List<PlaylistResponse>, ApiError.Network>(
             route = ApiEndpoints.Setup.GET_PLAYLISTS,
             type = ApiRequestType.GET,
-        ).map { response -> response.playlists.map(FullPlaylistResponse::toDto) }
+        ).map { playlists ->
+            playlists.map { playlist ->
+                DtoFullPlaylist(
+                    playlist = playlist.toDto(),
+                    songs = emptyList(),
+                )
+            }
+        }
+
+    override suspend fun getPlaylist(playlistId: String): AppResult<DtoFullPlaylist, ApiError> =
+        client.req<Unit, FullPlaylistResponse, ApiError.Network>(
+            route = ApiEndpoints.Setup.getPlaylist(playlistId),
+            type = ApiRequestType.GET,
+        ).map(FullPlaylistResponse::toDto)
 }
