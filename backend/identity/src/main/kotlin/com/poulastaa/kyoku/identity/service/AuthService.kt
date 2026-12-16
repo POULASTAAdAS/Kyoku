@@ -354,7 +354,7 @@ class AuthService(
                 fieldErrors = mapOf("email" to "No account found"),
             )
 
-        val otp = "%06d".format(secureRandom.nextInt(1_000_000))
+        val otp = "%05d".format(secureRandom.nextInt(100_000))
         val otpHash = jwtService.sha256Hex(otp)
         // Store before publish so OTP is immediately valid when email arrives
         cacheService.saveForgotPasswordOtp(user.email, otpHash, properties.otp.ttlMinutes)

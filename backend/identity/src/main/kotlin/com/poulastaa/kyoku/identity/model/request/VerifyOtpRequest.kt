@@ -10,6 +10,6 @@ data class VerifyOtpRequest(
     val email: String,
 
     @field:NotBlank(message = "Incorrect code")
-    @field:Size(min = 6, max = 6, message = "Incorrect code")
+    @field:Size(min = 5, max = 5, message = "Incorrect code")
     val otp: String,
 )
