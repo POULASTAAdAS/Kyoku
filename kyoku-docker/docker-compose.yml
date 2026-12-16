@@ -67,6 +67,7 @@ services:
   library-mongodb:
     image: mongodb/mongodb-atlas-local:latest
     container_name: library-mongodb
+    hostname: library-mongodb
     ports:
       - "1038:27017"
     environment:
