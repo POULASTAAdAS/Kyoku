@@ -197,7 +197,9 @@ struct SignUpView: View {
         .environment(\.defaultMinListRowHeight, AppDimens.Component.control)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .scrollDisabled(true)
+        // Portrait must scroll so the Form can lift the focused field above the keyboard-pinned actions;
+        // landscape fits without scrolling, same as `SignInView`.
+        .scrollDisabled(isCompact)
     }
 
     private var actionButtons: some View {
