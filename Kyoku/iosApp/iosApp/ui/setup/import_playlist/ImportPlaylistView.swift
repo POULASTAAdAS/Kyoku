@@ -89,8 +89,10 @@ struct ImportPlaylistView: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, AppDimens.Layout.contentPadding)
 
-            
-            
+            RoundedRectangle(cornerRadius: 16)
+                .frame(height: 120)
+                .frame(maxWidth: .infinity)
+                .shimmerEffect()
         }.padding(.horizontal, AppDimens.Layout.contentPadding)
             .padding(.top, AppDimens.Spacing.medium)
             .padding(.bottom, AppDimens.Spacing.small)
