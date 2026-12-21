@@ -39,6 +39,7 @@ enum AppColors {
     static let surfaceContainer = dynamic(light: 0xF8E6D8, dark: 0x1C1812)
     static let surfaceContainerHigh = dynamic(light: 0xF2E0D0, dark: 0x272219)
     static let surfaceContainerHighest = dynamic(light: 0xECDACC, dark: 0x332C24)
+    static let surfaceBright = dynamic(light: 0xFFF1E9, dark: 0x363028)
 
     private static func dynamic(light: UInt32, dark: UInt32) -> Color {
         Color(uiColor: UIColor { traits in

@@ -89,10 +89,10 @@ struct ImportPlaylistView: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, AppDimens.Layout.contentPadding)
 
-            RoundedRectangle(cornerRadius: 16)
-                .frame(height: 120)
-                .frame(maxWidth: .infinity)
-                .shimmerEffect()
+            if state.isLoading {
+                PlaylistLoadingView()
+            }
+
         }.padding(.horizontal, AppDimens.Layout.contentPadding)
             .padding(.top, AppDimens.Spacing.medium)
             .padding(.bottom, AppDimens.Spacing.small)
@@ -110,6 +110,45 @@ struct ImportPlaylistView: View {
     private func send() {
         focusField = nil
         viewmodel.onSubmitClick()
+    }
+
+    fileprivate func PlaylistLoadingView() -> ForEach<
+        Range<Int>, Int, some View
+    > {
+        return ForEach(0..<4, id: \.self) { _ in
+            HStack(spacing: AppDimens.Spacing.medium) {
+                // Playlist thumbnail
+                AppShapes.medium
+                    .fill(AppColors.surfaceContainerHighest)
+                    .frame(
+                        width: AppDimens.Component.extraLarge,
+                        height: AppDimens.Component.extraLarge
+                    )
+                    .shimmerEffect()
+
+                // Playlist title and subtitle
+                VStack(
+                    alignment: .leading,
+                    spacing: AppDimens.Spacing.small
+                ) {
+                    AppShapes.small
+                        .fill(AppColors.surfaceContainerHighest)
+                        .frame(width: 160, height: 14)
+                        .shimmerEffect()
+
+                    AppShapes.small
+                        .fill(AppColors.surfaceContainerHighest)
+                        .frame(width: 80, height: 10)
+                        .shimmerEffect()
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: AppDimens.Component.extraLarge)
+            .padding(AppDimens.Spacing.small)
+            .background(AppColors.secondaryContainer)
+            .clipShape(AppShapes.large)
+            .padding(.vertical, AppDimens.Spacing.extraSmall)
+        }
     }
 }
 
