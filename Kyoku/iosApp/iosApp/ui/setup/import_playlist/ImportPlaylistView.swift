@@ -89,8 +89,16 @@ struct ImportPlaylistView: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, AppDimens.Layout.contentPadding)
 
-            if state.isLoading {
-                PlaylistLoadingView()
+            ScrollView {
+                if state.isLoading {
+                    PlaylistLoadingView()
+                } else {
+                    LazyVStack(spacing: AppDimens.Spacing.small) {
+                        ForEach(state.playlists, id: \.id) { playlist in
+                            
+                        }
+                    }
+                }
             }
 
         }.padding(.horizontal, AppDimens.Layout.contentPadding)
